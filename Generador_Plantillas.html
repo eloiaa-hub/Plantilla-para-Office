@@ -182,7 +182,7 @@ function makePlaceholder(H){
   return c.toDataURL('image/png');
 }
 function hasPh(cfg){return cfg.x.piefoto&&cfg.img.ph&&cfg.sample!=='none'}
-function hasCovPh(cfg){return cfg.cover.on&&cfg.cover.ph}
+function hasCovPh(cfg){return cfg.cover.on&&cfg.cover.ph&&!cfg.__ext}
 var COVER_H=984;
 function coverSize(cfg){var w=pageDim(cfg)[0]-cfg.page.left-cfg.page.right;return [w,w*.82]}
 function ruleC(cfg){return cfg.h1.ruleColorOn?cfg.h1.ruleColor:cfg.h1.color}
@@ -406,7 +406,7 @@ function wHdrPart(cfg,part,kind,isHead,rels){
 function buildDotx(cfg,bg){
   shapeId=1;curCfg=cfg;
   var P=cfg.page,d=pageDim(cfg),files=[],ct=[],docRels=[],relId=1,refs='';
-  var eo=needEvenOdd(cfg),hasShapes=(P.colorOn&&P.force&&!P.img)||P.img||P.cor==='side'||(cfg.cover.on&&cfg.cover.band),FF=effFirst(cfg),plan=bodyPlan(cfg),fnS={notes:[]};
+  var eo=needEvenOdd(cfg),hasShapes=(P.colorOn&&P.force&&!P.img)||P.img||P.cor==='side'||(cfg.cover.on&&cfg.cover.band),FF=effFirst(cfg),plan=cfg.__ext?cfg.__ext.plan:bodyPlan(cfg),fnS={notes:[]};
   function rel(type,target){var id='rId'+(relId++);docRels.push('<Relationship Id="'+id+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+type+'" Target="'+target+'"/>');return id}
   rel('styles','styles.xml');rel('settings','settings.xml');
   if(cfg.x.lista||cfg.hnum.on)rel('numbering','numbering.xml');
@@ -429,7 +429,9 @@ function buildDotx(cfg,bg){
   var phRid=null,picId=100;
   if(hasPh(cfg)){phRid=rel('image','media/marcador.png');media.push(['word/media/marcador.png',dataBytes(makePlaceholder())])}
   var covRid=null;if(hasCovPh(cfg)){covRid=rel('image','media/portada.png');media.push(['word/media/portada.png',dataBytes(makePlaceholder(COVER_H))])}
+  var wx={rel:rel,media:media,pic:function(){return picId++}};
   var body=plan.map(function(b){
+    if(b.s==='ext')return cfg.__ext.word(b,wx);
     if(b.s==='toc')return wToc(cfg,plan);
     if(b.s==='coverI')return '<w:p><w:pPr><w:pStyle w:val="PortadaImagen"/></w:pPr>'+wInlineImg(cfg,covRid,picId++,coverSize(cfg))+'</w:p>';
     var cov={coverE:'PortadaAntetitulo',coverT:'PortadaTitulo',coverS:'PortadaSubtitulo',coverD:'PortadaDato'}[b.s];
@@ -464,7 +466,7 @@ function buildDotx(cfg,bg){
   files.push(['word/_rels/document.xml.rels',XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+docRels.join('')+'</Relationships>']);
   var now=new Date().toISOString().replace(/\.\d+Z/,'Z');
   files.push(['docProps/core.xml',XH+'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>'+esc(cfg.meta.title)+'</dc:title><dc:creator>'+esc(cfg.meta.author)+'</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">'+now+'</dcterms:created></cp:coreProperties>']);
-  var ctx=XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'+ct.join('')+'</Types>';
+  var ctx=XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.'+(cfg.__doc?'document':'template')+'.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'+ct.join('')+'</Types>';
   var rootRels=XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
   return zip([['[Content_Types].xml',ctx],['_rels/.rels',rootRels]].concat(files,media));
 }
@@ -600,7 +602,7 @@ function buildOtt(cfg,bg){
   mp+='</style:master-page>';
   var drawDef=bg?'<draw:fill-image draw:name="FondoPagina" xlink:href="Pictures/fondo.jpg" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>':'';
   var styles=XH+'<office:document-styles '+ONS+' office:version="1.3"><office:font-face-decls>'+ff+'</office:font-face-decls><office:styles>'+drawDef+st+'</office:styles><office:automatic-styles>'+auto+'</office:automatic-styles><office:master-styles>'+mp+'</office:master-styles></office:document-styles>';
-  var plan=bodyPlan(cfg),autoBr={},autoC='';
+  var plan=cfg.__ext?cfg.__ext.plan:bodyPlan(cfg),autoBr={},autoC='',oFiles=[],ox={auto:function(x){autoC+=x},file:function(p,bytes,mt){oFiles.push([p,bytes,mt])}};
   function oTable(){
     var T=cfg.tbl,W=d[0]-P.left-P.right,fr=[.25,.4,.17,.18],rows=tblRows(cfg),bd=T.borderW+'pt solid '+T.borderColor,x='',seen={};
     autoC+='<style:style style:name="TbT" style:family="table"><style:table-properties style:width="'+mm(W)+'" fo:margin-top="2mm" fo:margin-bottom="4mm" table:align="margins" table:border-model="collapsing"/></style:style>';
@@ -635,6 +637,7 @@ function buildOtt(cfg,bg){
   }
   var seqN=esc(seqName(cfg)),picN=1;
   var bodyX=plan.map(function(b){
+    if(b.s==='ext')return cfg.__ext.odt(b,ox);
     if(b.s==='toc')return oToc(cfg,plan);
     if(b.s==='coverI'){var zc=coverSize(cfg);return '<text:p text:style-name="PortadaImagen"><draw:frame draw:name="ImagenPortada" text:anchor-type="as-char" svg:width="'+mm(zc[0])+'" svg:height="'+mm(zc[1])+'" draw:z-index="9"><draw:image xlink:href="Pictures/portada.png" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/><svg:desc>Imagen de ejemplo: sustitúyela por la tuya</svg:desc></draw:frame></text:p>'}
     var cov={coverE:'PortadaAntetitulo',coverT:'PortadaTitulo',coverS:'PortadaSubtitulo',coverD:'PortadaDato'}[b.s];
@@ -651,13 +654,14 @@ function buildOtt(cfg,bg){
   }).join('');
   var content=XH+'<office:document-content '+ONS+' office:version="1.3"><office:font-face-decls>'+ff+'</office:font-face-decls><office:automatic-styles>'+autoC+'</office:automatic-styles><office:body><office:text>'+(cfg.x.piefoto&&cfg.img.num?'<text:sequence-decls><text:sequence-decl text:display-outline-level="0" text:name="'+esc(seqName(cfg))+'"/></text:sequence-decls>':'')+bodyX+'</office:text></office:body></office:document-content>';
   var meta=XH+'<office:document-meta '+ONS+' office:version="1.3"><office:meta><dc:title>'+esc(cfg.meta.title)+'</dc:title><meta:initial-creator>'+esc(cfg.meta.author)+'</meta:initial-creator><dc:creator>'+esc(cfg.meta.author)+'</dc:creator></office:meta></office:document-meta>';
-  var MT='application/vnd.oasis.opendocument.text-template';
-  var man=XH+'<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="'+MT+'"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>'+(bg?'<manifest:file-entry manifest:full-path="Pictures/fondo.jpg" manifest:media-type="image/jpeg"/>':'')+(cfg.head.logo?'<manifest:file-entry manifest:full-path="Pictures/logo.png" manifest:media-type="image/png"/>':'')+(hasPh(cfg)?'<manifest:file-entry manifest:full-path="Pictures/marcador.png" manifest:media-type="image/png"/>':'')+(hasCovPh(cfg)?'<manifest:file-entry manifest:full-path="Pictures/portada.png" manifest:media-type="image/png"/>':'')+'</manifest:manifest>';
+  var MT='application/vnd.oasis.opendocument.text'+(cfg.__doc?'':'-template');
+  var man=XH+'<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="'+MT+'"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>'+(bg?'<manifest:file-entry manifest:full-path="Pictures/fondo.jpg" manifest:media-type="image/jpeg"/>':'')+(cfg.head.logo?'<manifest:file-entry manifest:full-path="Pictures/logo.png" manifest:media-type="image/png"/>':'')+(hasPh(cfg)?'<manifest:file-entry manifest:full-path="Pictures/marcador.png" manifest:media-type="image/png"/>':'')+(hasCovPh(cfg)?'<manifest:file-entry manifest:full-path="Pictures/portada.png" manifest:media-type="image/png"/>':'')+oFiles.map(function(x){return '<manifest:file-entry manifest:full-path="'+x[0]+'" manifest:media-type="'+x[2]+'"/>'}).join('')+'</manifest:manifest>';
   var files=[['mimetype',MT],['content.xml',content],['styles.xml',styles],['meta.xml',meta],['META-INF/manifest.xml',man]];
   if(bg)files.push(['Pictures/fondo.jpg',dataBytes(bg)]);
   if(cfg.head.logo)files.push(['Pictures/logo.png',dataBytes(cfg.head.logo)]);
   if(hasPh(cfg))files.push(['Pictures/marcador.png',dataBytes(makePlaceholder())]);
   if(hasCovPh(cfg))files.push(['Pictures/portada.png',dataBytes(makePlaceholder(COVER_H))]);
+  oFiles.forEach(function(x){files.push([x[0],x[1]])});
   return zip(files);
 }
 /* acceso para pruebas */
