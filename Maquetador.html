@@ -81,6 +81,12 @@ h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu
 .lay-plano .figs{outline:2px dashed #e0a640;outline-offset:3px;border-radius:2px}
 .ctl .mv{display:none;padding:1px 5px}.blk:hover .ctl .mv,.blk:focus-within .ctl .mv{display:inline-block}
 .webg li{margin:0 0 5px;padding-left:2em;text-indent:-2em;list-style:none;font-size:.92em}.webg ul{padding:0;margin:6px 0 0}
+#findBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px}
+#findBar input[type=text]{width:180px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg,#fff);color:var(--txt)}
+#findBar label{display:flex;gap:4px;align-items:center;color:var(--mut);font-size:12px}#findBar .cnt2{color:var(--mut);font-size:12px;min-width:70px}
+#findBar button{padding:4px 9px}
+::highlight(mq-find){background:#ffe58a;color:inherit}::highlight(mq-find-cur){background:#ff9f1a;color:#000}
+.prof{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.prof select,.prof input[type=text]{flex:1;min-width:120px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--txt)}
 .fmt{display:inline-flex}.fmt button{min-width:30px;padding:4px 8px}.fmt button+button{margin-left:-1px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
@@ -229,6 +235,12 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
     <div id="reqRes"></div>
   </div></details>
   <details class="sec"><summary>4. Diseño</summary><div>
+    <h3 style="margin-top:2px">Perfiles de proyecto</h3>
+    <div class="prof"><select id="prSel"><option value="">— Elige un perfil guardado —</option></select><button type="button" id="prUse" title="Aplica el diseño, la cabecera y el pie, los apartados obligatorios, la rúbrica y el corrector del perfil">Usar</button><button type="button" id="prDel" title="Borra este perfil de este ordenador">🗑</button></div>
+    <div class="prof"><input type="text" id="prName" placeholder="Nombre (p. ej. Proyecto intermodular 1.º)"><button type="button" id="prSave">Guardar perfil</button></div>
+    <div class="prof"><label class="btn" title="Abre un perfil que te ha pasado un compañero">Abrir perfil (.json)<input id="fProf" type="file" accept=".json" hidden></label></div>
+    <div class="note">Un perfil guarda en un solo archivo el diseño, la estructura, la cabecera y el pie, los apartados obligatorios, la rúbrica y el diccionario. Al guardarlo también se descarga, para pasarlo a otros ordenadores.</div>
+    <h3>Diseño</h3>
     <div class="presets" id="presets"></div>
     <div class="btns" style="margin-top:8px">
       <label class="btn" title="Archivo de ajustes guardado con el Generador de plantillas">Cargar ajustes (.json)<input id="fCfg" type="file" accept=".json" hidden></label>
@@ -321,10 +333,19 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
     <span class="seg" id="views"><button data-v="rev" class="on" title="Revisar y corregir">Revisión</button><button data-v="pag" title="Vista aproximada de las páginas">Páginas</button></span>
     <span class="seg zoom" title="Zoom (también Ctrl + rueda del ratón sobre la página)"><button id="zOut" disabled title="Reducir">−</button><button id="zFit" disabled title="Ajustar al ancho de la ventana">100 %</button><button id="zIn" disabled title="Ampliar">+</button></span>
     <button id="bUndo" disabled title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+    <button id="bFind" disabled title="Buscar y reemplazar (Ctrl+F)">🔎 Buscar</button>
     <span class="fmt" id="fmt"><button id="bBold" disabled title="Negrita: selecciona las palabras y pulsa (o Ctrl+B)" style="font-weight:800">N</button><button id="bItal" disabled title="Cursiva: selecciona las palabras y pulsa (o Ctrl+K)" style="font-style:italic;font-family:Georgia,serif">K</button></span>
     <div class="legend" id="legend"><span><i class="m-h1"></i>Titular</span><span><i class="m-h2"></i>Subtítulo</span><span><i class="m-list"></i>Lista</span><span><i class="m-web"></i>Web</span><span><i class="m-fig"></i>Imágenes</span><span><i class="m-table"></i>Tabla</span><span><i class="m-del"></i>Eliminado</span></div>
     <span class="sp"></span>
     <span class="note" id="hint" style="margin:0">El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic. Para negrita o cursiva, selecciona las palabras y pulsa N o K.</span>
+  </div>
+  <div id="findBar" class="hidden">
+    <input type="text" id="fdQ" placeholder="Buscar" spellcheck="false"><input type="text" id="fdR" placeholder="Reemplazar por" spellcheck="false">
+    <button id="fdPrev" title="Anterior (Mayús+Intro)">‹</button><button id="fdNext" title="Siguiente (Intro)">›</button>
+    <span class="cnt2" id="fdCnt"></span>
+    <button id="fdRep">Reemplazar</button><button id="fdAll">Reemplazar todo</button>
+    <label><input type="checkbox" id="fdCase">Mayúsculas</label><label><input type="checkbox" id="fdWord">Palabra entera</label>
+    <button id="fdClose" title="Cerrar (Esc)">✕</button>
   </div>
   <div id="sug" class="hidden"></div>
   <div id="stage">
@@ -597,7 +618,8 @@ function render(){
   showSug();reqShow();
   if(VIEW==='pag'){spClear();renderPages()}else renderReview();corrShow();
   if($('spLang').value&&SPELL.lang!==$('spLang').value)setSpell($('spLang').value);
-  $('zIn').disabled=$('zOut').disabled=$('zFit').disabled=!MODEL;
+  $('zIn').disabled=$('zOut').disabled=$('zFit').disabled=$('bFind').disabled=!MODEL;
+  if(!$('findBar').classList.contains('hidden'))setTimeout(function(){findRun(true)},50);
 }
 function renderReview(){
   var d=pageDim(CFG),k=Math.min(3.6,($('stage').clientWidth-150)/d[0])*ZOOM,pt=function(v){return (v*.3528*k).toFixed(1)+'px'},mmx=function(v){return (v*k).toFixed(1)+'px'};
@@ -673,7 +695,7 @@ docEl.addEventListener('change',function(e){var d=e.target.dataset;
   else if(d.cvfile){var fl=e.target.files[0];if(fl)coverFromFile(fl)}
 });
 docEl.addEventListener('focusin',function(e){if(e.target.dataset.note!=null&&e.target.dataset.note!=='')snap();if(e.target.dataset.cell){var q=e.target.dataset.cell.split(':');LASTCELL={i:+q[0],r:+q[1],c:+q[2]}}if(e.target.isContentEditable||e.target.dataset.url)snap()});
-docEl.addEventListener('input',function(e){spSoon(600);var el=e.target,d=el.dataset,v=el.innerText.replace(/ /g,' ');
+docEl.addEventListener('input',function(e){spSoon(600);if(!$('findBar').classList.contains('hidden')){clearTimeout(FIND.t);FIND.t=setTimeout(function(){findRun(true)},400)}var el=e.target,d=el.dataset,v=el.innerText.replace(/ /g,' ');
   if(d.cell){var q=d.cell.split(':'),tb=MODEL.blocks[+q[0]];tb.rows[+q[1]][+q[2]]=v.replace(/\n+$/,'');
     el.parentNode.classList.toggle('num',+q[1]>0&&isNumCell(v));
     if(tb.tpl==='presupuesto'){calcTable(tb);tb.rows.forEach(function(r,ri){var c=document.querySelector('[data-cell="'+q[0]+':'+ri+':3"]');if(c&&c!==el&&c.innerText!==r[3])c.textContent=r[3]})}
@@ -788,6 +810,79 @@ async function reduceModel(m,cfg){
   return {m:Object.assign({},m,{blocks:bl,cover:cv}),before:before,after:after};
 }
 async function expModel(m,cfg){return reduceModel(webModel(m,cfg),cfg)}
+
+/* ---------- buscar y reemplazar ---------- */
+var FIND={hits:[],cur:-1};
+function findRx(g){var q=$('fdQ').value;if(!q)return null;var e=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if($('fdWord').checked)e='(?<![\\p{L}\\d])'+e+'(?![\\p{L}\\d])';try{return new RegExp(e,(g?'g':'')+'u'+($('fdCase').checked?'':'i'))}catch(x){return null}}
+function findRun(keep){
+  try{CSS.highlights.delete('mq-find');CSS.highlights.delete('mq-find-cur')}catch(x){}
+  FIND.hits=[];var rx=findRx(true);
+  if(!rx||!MODEL||VIEW!=='rev'){$('fdCnt').textContent=$('fdQ').value?'':'';return}
+  var hl=new Highlight();
+  document.querySelectorAll('#doc [contenteditable=true]').forEach(function(root){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){var m;rx.lastIndex=0;while(m=rx.exec(n.data)){if(!m[0].length){rx.lastIndex++;continue}var r=new Range();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);hl.add(r);FIND.hits.push(r)}}});
+  CSS.highlights.set('mq-find',hl);
+  if(!keep)FIND.cur=-1;if(FIND.cur>=FIND.hits.length)FIND.cur=FIND.hits.length-1;
+  findShow();
+}
+function findShow(){
+  var n=FIND.hits.length;$('fdCnt').textContent=n?(FIND.cur>=0?(FIND.cur+1)+' de '+n:n+' resultado'+(n>1?'s':'')):'Sin resultados';
+  try{CSS.highlights.delete('mq-find-cur')}catch(x){}
+  if(FIND.cur>=0&&FIND.hits[FIND.cur]){var r=FIND.hits[FIND.cur];CSS.highlights.set('mq-find-cur',new Highlight(r));var el=r.startContainer.parentElement;var b=r.getBoundingClientRect(),st=$('stage').getBoundingClientRect();if(b.top<st.top+30||b.bottom>st.bottom-30)el.scrollIntoView({block:'center'})}
+}
+function findGo(d){if(!FIND.hits.length)findRun();if(!FIND.hits.length)return;FIND.cur=(FIND.cur+d+FIND.hits.length)%FIND.hits.length;findShow()}
+function findOpen(){if(!MODEL)return;if(VIEW!=='rev'){VIEW='rev';render()}$('findBar').classList.remove('hidden');var sel=String(getSelection()||'').trim();if(sel&&sel.length<60&&sel.indexOf('\n')<0)$('fdQ').value=sel;$('fdQ').focus();$('fdQ').select();findRun()}
+function findClose(){$('findBar').classList.add('hidden');try{CSS.highlights.delete('mq-find');CSS.highlights.delete('mq-find-cur')}catch(x){}FIND.hits=[]}
+$('bFind').onclick=function(){$('findBar').classList.contains('hidden')?findOpen():findClose()};
+$('fdClose').onclick=findClose;
+['fdQ','fdCase','fdWord'].forEach(function(id){$(id).addEventListener(id==='fdQ'?'input':'change',function(){findRun()})});
+$('fdQ').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();findGo(e.shiftKey?-1:1)}else if(e.key==='Escape')findClose()});
+$('fdR').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('fdRep').click()}else if(e.key==='Escape')findClose()});
+$('fdNext').onclick=function(){findGo(1)};$('fdPrev').onclick=function(){findGo(-1)};
+$('fdRep').onclick=function(){
+  if(FIND.cur<0){findGo(1);return}
+  var r=FIND.hits[FIND.cur];if(!r)return;var ed=r.startContainer.parentElement.closest('[contenteditable]');if(!ed)return;
+  snap();ed.focus();var sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('insertText',false,$('fdR').value);
+  var c=FIND.cur;setTimeout(function(){findRun(true);FIND.cur=Math.min(c,FIND.hits.length-1);if(FIND.hits.length&&FIND.cur<0)FIND.cur=0;findShow()},30);
+};
+$('fdAll').onclick=function(){
+  var rx=findRx(true);if(!rx||!MODEL)return;var to=$('fdR').value,n=0;
+  function rep(t){if(!t)return t;return String(t).replace(rx,function(){n++;return to})}
+  snap();
+  MODEL.blocks.forEach(function(b){
+    if(b.k==='p'){if(b.runs){b.runs.forEach(function(r){r.s=rep(r.s)});b.t=b.runs.map(function(r){return r.s}).join('')}else b.t=rep(b.t)}
+    else if(b.k==='fig')b.items.forEach(function(i){i.cap=rep(i.cap);if(i.side)i.side=rep(i.side)});
+    else if(b.k==='table'){b.cap=rep(b.cap);b.rows=b.rows.map(function(r){return r.map(rep)});if(b.tpl==='presupuesto')calcTable(b)}
+  });
+  if(MODEL.cover){MODEL.cover.title=rep(MODEL.cover.title);MODEL.cover.sub=rep(MODEL.cover.sub);MODEL.cover.data=MODEL.cover.data.map(rep)}
+  render();setTimeout(function(){findRun()},40);note(n?'ok':'warn',n?'Se han hecho '+n+' cambio'+(n>1?'s':'')+'. Si no es lo que querías, pulsa Deshacer.':'No se ha encontrado nada que reemplazar.');
+};
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='f'||e.key==='F')&&MODEL){e.preventDefault();findOpen()}});
+
+/* ---------- perfiles de proyecto ---------- */
+function profs(){try{return JSON.parse(ls('maquetador_perfiles')||'{}')}catch(x){return {}}}
+function profList(sel){var P=profs(),k=Object.keys(P).sort(function(a,b){return a.localeCompare(b,'es')});$('prSel').innerHTML='<option value="">'+(k.length?'— Elige un perfil guardado —':'— Aún no hay perfiles —')+'</option>'+k.map(function(n){return '<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>'}).join('')}
+function profMake(name){var c=clone(CFG);delete c.meta;delete c.corrector;return {app:'maquetador-perfil',v:1,name:name,cfg:c,req:$('reqTx').value,rub:$('rubTx').value,sp:$('spLang').value,opts:{toc:$('oToc').checked,caps:$('oCaps').checked,nums:$('oNums').checked,cov:$('oCov').checked}}}
+function profApply(p){
+  if(MODEL)snap();
+  var keep=CFG;CFG=merge(clone(DEF),p.cfg||{});CFG.meta=keep.meta;CFG.corrector=keep.corrector;PRESET='';
+  if(p.req!=null){$('reqTx').value=p.req;ls('maquetador_apartados',p.req)}
+  if(p.rub){$('rubTx').value=p.rub;ls('maquetador_rubrica',p.rub)}
+  if(p.opts){$('oToc').checked=p.opts.toc!==false;$('oCaps').checked=p.opts.caps!==false;$('oNums').checked=p.opts.nums!==false;$('oCov').checked=p.opts.cov!==false}
+  if(p.sp!=null&&$('spLang').value!==p.sp){$('spLang').value=p.sp;ls('maquetador_ortografia',p.sp);setSpell(p.sp)}
+  if(MODEL&&CFG.cover.on&&!MODEL.cover)MODEL.cover=makeCover(CFG);
+  ls('maquetador_perfil',p.name||'');syncPanel();if(MODEL)render();reqShow();corrShow();
+  note('ok','Perfil aplicado: '+(p.name||'sin nombre')+'.');
+}
+$('prSave').onclick=function(){
+  var n=$('prName').value.trim()||$('prSel').value;if(!n){note('warn','Escribe un nombre para el perfil.');$('prName').focus();return}
+  var P=profs(),pr=profMake(n);P[n]=pr;ls('maquetador_perfiles',JSON.stringify(P));profList(n);$('prName').value='';
+  dl(new Blob([JSON.stringify(pr,null,1)],{type:'application/json'}),'Perfil '+n.replace(/[^\wÀ-ÿºª .-]+/g,'').replace(/[.\s]+$/,'').trim()+'.json');
+  note('ok','Perfil «'+n+'» guardado en este ordenador y descargado.');
+};
+$('prUse').onclick=function(){var n=$('prSel').value,P=profs();if(n&&P[n])profApply(P[n]);else note('warn','Elige un perfil de la lista.')};
+$('prDel').onclick=function(){var n=$('prSel').value,P=profs();if(!n||!P[n])return;delete P[n];ls('maquetador_perfiles',JSON.stringify(P));profList('');note('ok','Perfil «'+n+'» borrado de este ordenador.')};
+$('fProf').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){try{var p=JSON.parse(t);if(p.app!=='maquetador-perfil')throw 0;var n=p.name||f.name.replace(/\.json$/i,'');p.name=n;var P=profs();P[n]=p;ls('maquetador_perfiles',JSON.stringify(P));profList(n);profApply(p)}catch(x){note('err','Ese archivo no es un perfil del Maquetador.')}});e.target.value=''};
+profList(ls('maquetador_perfil')||'');
 
 /* ---------- corrección ---------- */
 var corrT=null;
