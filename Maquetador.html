@@ -64,6 +64,7 @@ h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-radius:0;padding:5px 11px}
 .seg button.on{background:var(--ac);color:var(--ac-tx)}
+.fmt{display:inline-flex}.fmt button{min-width:30px;padding:4px 8px}.fmt button+button{margin-left:-1px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 #sug{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 12px;background:var(--warn-bg);color:var(--warn-tx);border-bottom:1px solid var(--line);font-size:13px}
@@ -255,9 +256,10 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
     <span id="fname" style="font-weight:600"></span>
     <span class="seg" id="views"><button data-v="rev" class="on" title="Revisar y corregir">Revisión</button><button data-v="pag" title="Vista aproximada de las páginas">Páginas</button></span>
     <button id="bUndo" disabled title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+    <span class="fmt" id="fmt"><button id="bBold" disabled title="Negrita: selecciona las palabras y pulsa (o Ctrl+B)" style="font-weight:800">N</button><button id="bItal" disabled title="Cursiva: selecciona las palabras y pulsa (o Ctrl+K)" style="font-style:italic;font-family:Georgia,serif">K</button></span>
     <div class="legend" id="legend"><span><i class="m-h1"></i>Titular</span><span><i class="m-h2"></i>Subtítulo</span><span><i class="m-list"></i>Lista</span><span><i class="m-web"></i>Web</span><span><i class="m-fig"></i>Imágenes</span><span><i class="m-table"></i>Tabla</span><span><i class="m-del"></i>Eliminado</span></div>
     <span class="sp"></span>
-    <span class="note" id="hint" style="margin:0">El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic (Ctrl+B negrita, Ctrl+I cursiva).</span>
+    <span class="note" id="hint" style="margin:0">El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic. Para negrita o cursiva, selecciona las palabras y pulsa N o K.</span>
   </div>
   <div id="sug" class="hidden"></div>
   <div id="stage">
@@ -300,6 +302,16 @@ function cp(o){if(Array.isArray(o))return o.map(cp);if(o&&typeof o==='object'){v
 function snap(){if(!MODEL)return;UNDO.push({m:cp(MODEL),c:cp(CFG),x:MAXH});if(UNDO.length>60)UNDO.shift();$('bUndo').disabled=false}
 function undo(){var s=UNDO.pop();if(!s)return;MODEL=s.m;CFG=s.c;MAXH=s.x;SUG=null;$('bUndo').disabled=!UNDO.length;syncPanel();render()}
 $('bUndo').onclick=undo;
+/* negrita y cursiva: botones N y K, y atajos solo mientras se escribe en el documento
+   (Ctrl+B / Ctrl+N negrita, Ctrl+I / Ctrl+K cursiva; fuera del texto, el navegador usa esas teclas para lo suyo) */
+function editEl(){var el=document.activeElement;return el&&el.isContentEditable&&el.closest('#doc')?el:null}
+function fmt(cmd){if(!editEl())return false;try{document.execCommand('styleWithCSS',false,false)}catch(x){}document.execCommand(cmd,false,null);return true}
+function fmtState(){var on=!!editEl()&&VIEW==='rev';$('bBold').disabled=$('bItal').disabled=!on}
+['bBold','bItal'].forEach(function(id){var b=$(id);b.addEventListener('mousedown',function(e){e.preventDefault()});b.addEventListener('click',function(){fmt(id==='bBold'?'bold':'italic')})});
+document.addEventListener('focusin',fmtState);document.addEventListener('focusout',function(){setTimeout(fmtState,0)});
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey){var k=(e.key||'').toLowerCase(),c=k==='b'||k==='n'?'bold':k==='i'||k==='k'?'italic':null;if(c&&editEl()){e.preventDefault();e.stopPropagation();fmt(c);return}}
+},true);
 document.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')){var t=e.target;if(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;e.preventDefault();undo()}
 });
@@ -500,7 +512,7 @@ function insBar(i){return '<div class="ins"><button data-ins="'+i+':0" title="In
 function render(){
   if(!MODEL)return;
   $('views').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.v===VIEW)});
-  $('legend').classList.toggle('hidden',VIEW!=='rev');$('hint').textContent=VIEW==='rev'?'El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic (Ctrl+B negrita, Ctrl+I cursiva).':'Vista aproximada: el corte exacto de cada página lo hace Word o LibreOffice. Para corregir, vuelve a «Revisión».';
+  $('legend').classList.toggle('hidden',VIEW!=='rev');$('fmt').classList.toggle('hidden',VIEW!=='rev');$('hint').textContent=VIEW==='rev'?'El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic. Para negrita o cursiva, selecciona las palabras y pulsa N o K.':'Vista aproximada: el corte exacto de cada página lo hace Word o LibreOffice. Para corregir, vuelve a «Revisión».';
   showSug();reqShow();
   if(VIEW==='pag')renderPages();else renderReview();
 }
