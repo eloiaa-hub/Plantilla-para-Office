@@ -64,6 +64,7 @@ h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;border-radius:0;padding:5px 11px}
 .seg button.on{background:var(--ac);color:var(--ac-tx)}
+.zoom button{padding:5px 9px}.zoom #zFit{min-width:62px;font-variant-numeric:tabular-nums}
 .fmt{display:inline-flex}.fmt button{min-width:30px;padding:4px 8px}.fmt button+button{margin-left:-1px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
@@ -255,6 +256,7 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
   <div class="bar">
     <span id="fname" style="font-weight:600"></span>
     <span class="seg" id="views"><button data-v="rev" class="on" title="Revisar y corregir">Revisión</button><button data-v="pag" title="Vista aproximada de las páginas">Páginas</button></span>
+    <span class="seg zoom" title="Zoom (también Ctrl + rueda del ratón sobre la página)"><button id="zOut" disabled title="Reducir">−</button><button id="zFit" disabled title="Ajustar al ancho de la ventana">100 %</button><button id="zIn" disabled title="Ampliar">+</button></span>
     <button id="bUndo" disabled title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
     <span class="fmt" id="fmt"><button id="bBold" disabled title="Negrita: selecciona las palabras y pulsa (o Ctrl+B)" style="font-weight:800">N</button><button id="bItal" disabled title="Cursiva: selecciona las palabras y pulsa (o Ctrl+K)" style="font-style:italic;font-family:Georgia,serif">K</button></span>
     <div class="legend" id="legend"><span><i class="m-h1"></i>Titular</span><span><i class="m-h2"></i>Subtítulo</span><span><i class="m-list"></i>Lista</span><span><i class="m-web"></i>Web</span><span><i class="m-fig"></i>Imágenes</span><span><i class="m-table"></i>Tabla</span><span><i class="m-del"></i>Eliminado</span></div>
@@ -515,11 +517,12 @@ function render(){
   $('legend').classList.toggle('hidden',VIEW!=='rev');$('fmt').classList.toggle('hidden',VIEW!=='rev');$('hint').textContent=VIEW==='rev'?'El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic. Para negrita o cursiva, selecciona las palabras y pulsa N o K.':'Vista aproximada: el corte exacto de cada página lo hace Word o LibreOffice. Para corregir, vuelve a «Revisión».';
   showSug();reqShow();
   if(VIEW==='pag')renderPages();else renderReview();
+  $('zIn').disabled=$('zOut').disabled=$('zFit').disabled=!MODEL;
 }
 function renderReview(){
-  var d=pageDim(CFG),k=Math.min(3.6,($('stage').clientWidth-150)/d[0]),pt=function(v){return (v*.3528*k).toFixed(1)+'px'},mmx=function(v){return (v*k).toFixed(1)+'px'};
+  var d=pageDim(CFG),k=Math.min(3.6,($('stage').clientWidth-150)/d[0])*ZOOM,pt=function(v){return (v*.3528*k).toFixed(1)+'px'},mmx=function(v){return (v*k).toFixed(1)+'px'};
   var t=CFG.t,h=CFG.h1,hf='"'+(h.font||t.font)+'",sans-serif';
-  var H='<style>'+cssFor(k)+'#doc .sheet{width:'+mmx(d[0])+';padding:0 '+mmx(CFG.page.right)+' 30px '+mmx(CFG.page.left)+'}</style><div class="sheet">';
+  var H='<style>'+cssFor(k)+'#doc .sheet{width:'+mmx(d[0])+';padding:0 '+mmx(CFG.page.right)+' 30px '+mmx(CFG.page.left)+';margin:0 auto 0 max(150px,calc((100% - '+mmx(d[0])+') / 2))}#doc{padding-right:20px}</style><div class="sheet">';zoomLabel(k);
   var num=[0,0];
   if(CFG.head.on)H+=hfBar(CFG.head,'');else H+='<div style="height:20px"></div>';
   var c=MODEL.cover;
@@ -626,8 +629,21 @@ function figRows(b,W){
   for(var r=0;r<it.length;r+=n){var row=it.slice(r,r+n),h=Math.min(MAXH,Math.min.apply(0,row.map(function(i){return (cw-4)/((i.pw||1)/(i.ph||1))})));rows.push({cw:cw,items:row.map(function(i){return {it:i,w:h*(i.pw||1)/(i.ph||1),h:h}})})}
   return rows;
 }
+var ZOOM=parseFloat(ls('maquetador_zoom'))||1,ZSTEPS=[.4,.5,.6,.7,.8,.9,1,1.1,1.25,1.4,1.6,1.8,2,2.3,2.6,3];
+/* el porcentaje es respecto al tamaño real (1 mm = 3,78 px a 100 %) */
+function zoomLabel(k){$('zFit').textContent=Math.round(k/3.7795*100)+' %'}
+function setZoom(z){
+  z=Math.max(ZSTEPS[0],Math.min(ZSTEPS[ZSTEPS.length-1],z));if(Math.abs(z-ZOOM)<.001)return;
+  var st=$('stage'),r=st.scrollHeight>st.clientHeight?st.scrollTop/(st.scrollHeight-st.clientHeight):0,rx=st.scrollWidth>st.clientWidth?st.scrollLeft/(st.scrollWidth-st.clientWidth):.5;
+  ZOOM=z;ls('maquetador_zoom',String(z));if(!MODEL)return;render();
+  st.scrollTop=r*(st.scrollHeight-st.clientHeight);st.scrollLeft=rx*(st.scrollWidth-st.clientWidth);
+}
+function zStep(dir){var i=0;while(i<ZSTEPS.length&&ZSTEPS[i]<ZOOM-.001)i++;var cur=Math.abs(ZSTEPS[i]-ZOOM)<.001;setZoom(ZSTEPS[Math.max(0,Math.min(ZSTEPS.length-1,dir>0?(cur?i+1:i):i-1))])}
+$('zIn').onclick=function(){zStep(1)};$('zOut').onclick=function(){zStep(-1)};$('zFit').onclick=function(){setZoom(1)};
+$('stage').addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey)||!MODEL)return;e.preventDefault();zStep(e.deltaY<0?1:-1)},{passive:false});
 function renderPages(){
-  var d=pageDim(CFG),P=CFG.page,sw=$('stage').clientWidth-40,k=Math.max(1.4,Math.min(2.6,(sw-30)/(2*d[0]))),px=function(v){return v*k},pt=function(v){return v*.3528*k};
+  var d=pageDim(CFG),P=CFG.page,sw=$('stage').clientWidth-40,k=Math.max(1.4,Math.min(2.6,(sw-30)/(2*d[0])))*ZOOM,px=function(v){return v*k},pt=function(v){return v*.3528*k};
+  zoomLabel(k);
   var W=d[0]-P.left-P.right,BH=px(d[1]-P.top-P.bottom),BW=px(W),lh=pt(CFG.t.size)*CFG.t.line/100*1.17;
   /* unidades de contenido */
   var U=[],num=[0,0],capN=0;
