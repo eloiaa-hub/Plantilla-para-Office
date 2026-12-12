@@ -65,6 +65,18 @@ h3{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mu
 .seg button{border:0;border-radius:0;padding:5px 11px}
 .seg button.on{background:var(--ac);color:var(--ac-tx)}
 .zoom button{padding:5px 9px}.zoom #zFit{min-width:62px;font-variant-numeric:tabular-nums}
+.nbtn{opacity:.55}.blk:hover .nbtn,.nbtn.has{opacity:1}.nbtn.has{background:#fff4c2!important;border-color:#e0b400!important}
+.nbox{display:flex;gap:6px;align-items:flex-start;margin:6px 0 4px;padding:6px 8px;background:#fff8d6;border:1px solid #ecd27a;border-radius:6px;font:12px system-ui,sans-serif;color:#5b4a00}
+.nbox textarea{flex:1;min-height:38px;font:13px system-ui,sans-serif;background:#fffdf3;border:1px solid #e6d48e;color:#333}
+.nbox b{flex:none;padding-top:4px}.nbox button{font:12px system-ui,sans-serif;padding:1px 6px}
+::highlight(mq-spell){text-decoration:underline wavy #d22;text-decoration-skip-ink:none;text-underline-offset:3px}
+.sppop{position:fixed;z-index:60;background:var(--card,#fff);color:var(--txt,#222);border:1px solid var(--line,#ccd);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:6px;font:13px system-ui,sans-serif;min-width:190px;display:flex;flex-direction:column;gap:2px}
+.sppop .w{font-weight:700;padding:3px 6px;color:#b00}.sppop button{text-align:left;border:0;background:none;padding:4px 8px;border-radius:5px;color:inherit;font:13px system-ui,sans-serif}.sppop button:hover{background:rgba(36,86,199,.1)}
+.sppop .s{font-weight:600}.sppop hr{border:0;border-top:1px solid var(--line,#dde);margin:3px 0}.sppop .wait{color:var(--mut,#777);padding:4px 8px;font-size:12px}
+.rub{display:grid;grid-template-columns:1fr 62px 30px;gap:4px 6px;align-items:center;margin-bottom:6px;font-size:13px}
+.rub input[type=number]{width:62px;padding:4px}.rub small{color:var(--mut)}.rub input[type=text]{grid-column:1/4;padding:4px 6px;font-size:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--txt)}
+.rubT{display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);padding-top:6px;margin:4px 0 10px}
+.clist{list-style:none;padding:0;margin:4px 0;font-size:12px}.clist li{padding:3px 0;border-bottom:1px dashed var(--line);cursor:pointer}.clist li:hover{color:var(--ac)}
 .fmt{display:inline-flex}.fmt button{min-width:30px;padding:4px 8px}.fmt button+button{margin-left:-1px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
@@ -269,6 +281,27 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
     <div class="row" id="rLbl"><label for="iLbl">Rótulo</label><input type="text" id="iLbl"></div>
     <div class="note">En la revisión puedes cambiar cada grupo: cuadrícula, a todo el ancho, media página o imagen con su texto al lado.</div>
   </div></details>
+  <details class="sec" id="secCorr"><summary>8. Corrección</summary><div>
+    <div class="row"><label for="cWho">Corrector/a</label><input type="text" id="cWho" placeholder="Tu nombre"></div>
+    <h3>Ortografía</h3>
+    <div class="row"><label for="spLang">Diccionario</label><select id="spLang"><option value="">Sin corrector</option><option value="es">Español</option><option value="ca">Valencià</option></select></div>
+    <div class="note" id="spStat">Usa los diccionarios de LibreOffice, sin conexión. Las palabras dudosas salen subrayadas en rojo; haz clic derecho sobre una para ver sugerencias.</div>
+    <button type="button" id="spNext" class="hidden">Ir a la siguiente palabra dudosa</button>
+    <h3>Comentarios</h3>
+    <div class="note">Pulsa 💬 junto a un párrafo, una imagen o una tabla para escribirle un comentario al alumno. Sale como comentario en el Word o el LibreOffice.</div>
+    <ul class="clist" id="cList"></ul>
+    <h3>Rúbrica</h3>
+    <div id="rubBox"></div>
+    <details><summary style="font-size:12px;cursor:pointer;color:var(--mut)">Editar los criterios</summary>
+      <textarea id="rubTx" rows="6" spellcheck="false"></textarea>
+      <div class="note">Un criterio por línea: <b>nombre | puntos máximos</b>. Se guardan para los próximos trabajos.</div>
+      <button type="button" id="rubDef">Rúbrica de ejemplo</button>
+    </details>
+    <h3>Comentario general</h3>
+    <textarea id="cGen" rows="3" placeholder="Valoración general del trabajo"></textarea>
+    <p style="margin:10px 0 0"><button type="button" class="main" id="bInf" disabled>Informe para el alumno (PDF)</button></p>
+    <div class="note">Una hoja con la nota, la rúbrica, los apartados que faltan, la revisión automática y tus comentarios, lista para subir a Aules.</div>
+  </div></details>
 </aside>
 <div class="viewer">
   <div class="bar">
@@ -296,6 +329,7 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
 <script src="assets/maquetador_importar.js"></script>
 <script src="assets/maquetador_analizar.js"></script>
 <script src="assets/maquetador_exportar.js"></script>
+<script src="assets/typo.js"></script>
 <script>
 'use strict';
 var $=function(id){return document.getElementById(id)};
@@ -534,13 +568,21 @@ function hfBar(pa,cls){
   if(!pa.diff)return '<div class="hfbar'+cls+'">'+row(pa.odd)+'</div>';
   return '<div class="hfbar two'+cls+'"><div>'+row(pa.odd,'Impares')+'</div><div>'+row(pa.even,'Pares')+'</div></div>';
 }
+/* botón 💬 y caja del comentario de corrección */
+function noteDecor(h,b,i){
+  var has=b.note!=null,c=h.indexOf('<div class="ctl">');
+  if(c>=0){var e=h.indexOf('</div>',c);h=h.slice(0,e)+'<button class="nbtn'+(has&&b.note.trim()?' has':'')+'" data-nadd="'+i+'" title="Comentario para el alumno">💬</button>'+h.slice(e)}
+  if(has)h=h.slice(0,h.length-12)+'<div class="nbox"><b>💬</b><textarea data-note="'+i+'" placeholder="Comentario para el alumno…">'+esc(b.note)+'</textarea><button data-ndel="'+i+'" title="Quitar el comentario">✕</button></div>'+h.slice(h.length-12);
+  return h;
+}
 function insBar(i){return '<div class="ins"><button data-ins="'+i+':0" title="Insertar aquí un salto de página">+ Salto de página</button><button data-ins="'+i+':1" title="Insertar aquí una página en blanco">+ Página en blanco</button><button data-tins="'+i+'" title="Insertar aquí una tabla">+ Tabla</button></div>'}
 function render(){
   if(!MODEL)return;
   $('views').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.v===VIEW)});
   $('legend').classList.toggle('hidden',VIEW!=='rev');$('fmt').classList.toggle('hidden',VIEW!=='rev');$('hint').textContent=VIEW==='rev'?'El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic. Para negrita o cursiva, selecciona las palabras y pulsa N o K.':'Vista aproximada: el corte exacto de cada página lo hace Word o LibreOffice. Para corregir, vuelve a «Revisión».';
   showSug();reqShow();
-  if(VIEW==='pag')renderPages();else renderReview();
+  if(VIEW==='pag'){spClear();renderPages()}else renderReview();corrShow();
+  if($('spLang').value&&SPELL.lang!==$('spLang').value)setSpell($('spLang').value);
   $('zIn').disabled=$('zOut').disabled=$('zFit').disabled=!MODEL;
 }
 function renderReview(){
@@ -560,6 +602,7 @@ function renderReview(){
   if(CFG.toc.on)H+='<div class="card"><h4>'+esc(CFG.toc.title)+' · se genera automáticamente</h4><div style="font-size:12px;color:#666">Con los Titulares'+(CFG.toc.levels>1?' y Subtítulos':'')+' del documento.'+(CFG.lof?' Después, en otra página, el índice de figuras y el de tablas, con las imágenes y tablas que tengan pie.':'')+'</div></div>';
   var tN=0;
   MODEL.blocks.forEach(function(b,i){
+    var h0=H.length;
     if(b.k==='p'){
       var lab='';if(CFG.hnum.on&&(b.role==='h1'||(b.role==='h2'&&CFG.hnum.levels>1))){if(b.role==='h1'){num[0]++;num[1]=0;lab=num[0]+'  '}else{num[1]++;lab=num[0]+'.'+num[1]+'  '}}
       var rich=b.runs&&(b.role==='text'||b.role==='list'||b.role==='olist'||b.role==='web');
@@ -582,11 +625,12 @@ function renderReview(){
     }else if(b.k==='brk'){
       H+='<div class="blk" data-i="'+i+'">'+insBar(i)+'<span class="mark m-brk"></span><div class="ctl"><select data-brk="'+i+'" title="Tipo de salto"><option value="0">Salto de página</option><option value="1"'+(b.blank?' selected':'')+'>Página en blanco</option><option value="x">Quitar</option></select></div><div class="cnt"><div class="brk'+(b.blank?' blank':'')+'"><span>'+(b.blank?'Página en blanco':'Salto de página')+'</span></div></div></div>';
     }
+    if(b.k!=='brk')H=H.slice(0,h0)+noteDecor(H.slice(h0),b,i);
   });
   if(CFG.foot.on)H+=hfBar(CFG.foot,' foot');
   H+='<div class="insEnd">Añadir al final: <button data-ins="'+MODEL.blocks.length+':0">+ Salto de página</button><button data-ins="'+MODEL.blocks.length+':1">+ Página en blanco</button><button data-tins="'+MODEL.blocks.length+'">+ Tabla</button></div>';
   H+='</div>';
-  var st=$('stage').scrollTop;$('doc').innerHTML=H;$('stage').scrollTop=st;
+  var st=$('stage').scrollTop;$('doc').innerHTML=H;$('stage').scrollTop=st;spSoon(60);
 }
 window.addEventListener('resize',function(){schedule(150)});
 $('views').addEventListener('click',function(e){var v=e.target.dataset.v;if(v&&v!==VIEW){VIEW=v;$('stage').scrollTop=0;render()}});
@@ -612,13 +656,14 @@ docEl.addEventListener('change',function(e){var d=e.target.dataset;
   else if(d.brk){snap();if(e.target.value==='x')MODEL.blocks.splice(+d.brk,1);else MODEL.blocks[+d.brk].blank=e.target.value==='1';render()}
   else if(d.cvfile){var fl=e.target.files[0];if(fl)coverFromFile(fl)}
 });
-docEl.addEventListener('focusin',function(e){if(e.target.dataset.cell){var q=e.target.dataset.cell.split(':');LASTCELL={i:+q[0],r:+q[1],c:+q[2]}}if(e.target.isContentEditable||e.target.dataset.url)snap()});
-docEl.addEventListener('input',function(e){var el=e.target,d=el.dataset,v=el.innerText.replace(/ /g,' ');
+docEl.addEventListener('focusin',function(e){if(e.target.dataset.note!=null&&e.target.dataset.note!=='')snap();if(e.target.dataset.cell){var q=e.target.dataset.cell.split(':');LASTCELL={i:+q[0],r:+q[1],c:+q[2]}}if(e.target.isContentEditable||e.target.dataset.url)snap()});
+docEl.addEventListener('input',function(e){spSoon(600);var el=e.target,d=el.dataset,v=el.innerText.replace(/ /g,' ');
   if(d.cell){var q=d.cell.split(':'),tb=MODEL.blocks[+q[0]];tb.rows[+q[1]][+q[2]]=v.replace(/\n+$/,'');
     el.parentNode.classList.toggle('num',+q[1]>0&&isNumCell(v));
     if(tb.tpl==='presupuesto'){calcTable(tb);tb.rows.forEach(function(r,ri){var c=document.querySelector('[data-cell="'+q[0]+':'+ri+':3"]');if(c&&c!==el&&c.innerText!==r[3])c.textContent=r[3]})}
     return}
   if(d.tcap){MODEL.blocks[+d.tcap].cap=v.replace(/\n/g,' ');return}
+  if(d.note){MODEL.blocks[+d.note].note=el.value;var nb2=document.querySelector('[data-nadd="'+d.note+'"]');if(nb2)nb2.classList.toggle('has',!!el.value.trim());clearTimeout(corrT);corrT=setTimeout(corrShow,400);return}
   if(d.url){var bu=MODEL.blocks[+d.url],u=el.value.trim();if(/^www\./i.test(u))u='http://'+u;
     if(bu.runs&&bu.runs.some(function(x){return x.href})){var old=firstHref(bu);bu.runs.forEach(function(x){if(x.href===old)x.href=u||null})}
     else bu.runs=[{s:bu.t,b:false,i:false,href:u||null}];
@@ -643,8 +688,154 @@ docEl.addEventListener('click',function(e){var d=e.target.dataset;
   else if(d.cvpick){var L=docImgs();if(!L.length)return;snap();var c=MODEL.cover,k=((c.pick==null?-1:c.pick)+1)%L.length;c.pick=k;c.img={src:L[k].src,pw:L[k].pw,ph:L[k].ph};render()}
   else if(d.tins!=null&&d.tins!==''){tablePop(e.target,+d.tins)}
   else if(d.tact){tableAct(d.tact)}
+  else if(d.nadd){var nb=MODEL.blocks[+d.nadd];if(nb.note==null){snap();nb.note='';render()}var ta=document.querySelector('[data-note="'+d.nadd+'"]');if(ta)ta.focus()}
+  else if(d.ndel){snap();delete MODEL.blocks[+d.ndel].note;render();corrShow()}
   else if(d.ins){snap();var q=d.ins.split(':');MODEL.blocks.splice(+q[0],0,{k:'brk',blank:q[1]==='1'});SUG=null;render();var nb=document.querySelector('.blk[data-i="'+q[0]+'"]');if(nb)nb.classList.add('flash')}
 });
+
+/* ---------- corrección ---------- */
+var corrT=null;
+var RUB_DEF='Portada e índice | 1\nApartados completos | 3\nContenido técnico | 3\nImágenes, planos y tablas con pie | 1,5\nPresentación y ortografía | 1,5';
+function rubList(){return (ls('maquetador_rubrica')||RUB_DEF).split('\n').map(function(l){var m=l.split('|');var n=(m[0]||'').trim(),mx=parseFloat(String(m[1]||'').replace(',','.'));return n?{n:n,max:isFinite(mx)&&mx>0?mx:1}:null}).filter(Boolean)}
+function evalM(){if(!MODEL.eval)MODEL.eval={sc:{},cm:{},gen:''};return MODEL.eval}
+function fnum(v){return (Math.round(v*100)/100).toLocaleString('es-ES',{maximumFractionDigits:2})}
+function rubTotal(){var E=evalM(),L=rubList(),t=0,m=0,any=false;L.forEach(function(r){m+=r.max;var v=parseFloat(String(E.sc[r.n]==null?'':E.sc[r.n]).replace(',','.'));if(isFinite(v)){t+=Math.min(v,r.max);any=true}});return {t:t,m:m,any:any}}
+function corrShow(){
+  $('bInf').disabled=!MODEL;
+  if(!MODEL){$('cList').innerHTML='';$('rubBox').innerHTML='';return}
+  var N=[];MODEL.blocks.forEach(function(b,i){if(b.note&&b.note.trim())N.push({i:i,b:b})});
+  $('cList').innerHTML=N.length?N.map(function(x){return '<li data-goto="'+x.i+'"><b>'+esc(blockLabel(x.b))+':</b> '+esc(x.b.note.trim().slice(0,90))+'</li>'}).join(''):'<li style="cursor:default;color:var(--mut)">Todavía no hay comentarios.</li>';
+  var E=evalM(),L=rubList(),T=rubTotal();
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#rubBox'))return $('rubSum')&&($('rubSum').textContent=fnum(T.t)+' / '+fnum(T.m));
+  $('rubBox').innerHTML=L.map(function(r,k){return '<div class="rub"><span>'+esc(r.n)+'</span><input type="number" min="0" max="'+r.max+'" step="0.25" data-rs="'+esc(r.n)+'" value="'+esc(E.sc[r.n]==null?'':E.sc[r.n])+'"><small>/ '+fnum(r.max)+'</small><input type="text" data-rc="'+esc(r.n)+'" placeholder="Comentario (opcional)" value="'+esc(E.cm[r.n]||'')+'"></div>'}).join('')+'<div class="rubT"><span>Nota</span><span id="rubSum">'+fnum(T.t)+' / '+fnum(T.m)+'</span></div>';
+  $('cGen').value=E.gen||'';
+}
+function blockLabel(b){if(b.k==='fig')return 'Imagen'+(b.items[0]&&b.items[0].cap?' «'+b.items[0].cap.slice(0,30)+'»':'');if(b.k==='table')return 'Tabla'+(b.cap?' «'+b.cap.slice(0,30)+'»':'');return '«'+b.t.slice(0,40)+(b.t.length>40?'…':'')+'»'}
+$('cList').addEventListener('click',function(e){var li=e.target.closest('[data-goto]');if(!li)return;if(VIEW!=='rev'){VIEW='rev';render()}var el=document.querySelector('.blk[data-i="'+li.dataset.goto+'"]');if(el){el.scrollIntoView({block:'center'});el.classList.add('flash')}});
+$('rubBox').addEventListener('input',function(e){var d=e.target.dataset,E=evalM();if(d.rs!=null)E.sc[d.rs]=e.target.value;if(d.rc!=null)E.cm[d.rc]=e.target.value;var T=rubTotal();$('rubSum').textContent=fnum(T.t)+' / '+fnum(T.m)});
+$('rubBox').addEventListener('focusout',function(){setTimeout(function(){if(!document.activeElement.closest('#rubBox'))corrShow()},0)});
+$('cGen').addEventListener('input',function(){if(MODEL)evalM().gen=this.value});
+$('rubTx').value=ls('maquetador_rubrica')||RUB_DEF;
+$('rubTx').addEventListener('input',function(){ls('maquetador_rubrica',this.value);corrShow()});
+$('rubDef').onclick=function(){$('rubTx').value=RUB_DEF;ls('maquetador_rubrica',RUB_DEF);corrShow()};
+$('cWho').value=ls('maquetador_corrector')||'';CFG.corrector=$('cWho').value.trim();
+$('cWho').addEventListener('input',function(){ls('maquetador_corrector',this.value);CFG.corrector=this.value.trim()});
+
+/* ---------- ortografía (diccionarios de LibreOffice con Typo.js) ---------- */
+var SPELL={lang:'',typo:{},cache:{},bad:[],user:{},ign:{},busy:false,t:null};
+try{(JSON.parse(ls('maquetador_palabras')||'[]')).forEach(function(w){SPELL.user[w]=1})}catch(x){}
+var SPNAME={es:'español',ca:'valencià'};
+/* unidades y siglas habituales en el taller que no son faltas */
+var SPTEC={mm:1,cm:1,dm:1,km:1,kg:1,ud:1,uds:1,mdf:1,dm3:1,pvc:1,cnc:1,cad:1,cam:1,led:1,hpl:1,osb:1,abs:1,iva:1,pdf:1,jpg:1,png:1,www:1,http:1,https:1,com:1,es:1};
+/* sugerencias extra con las confusiones típicas (b/v, h, tildes, ll/y, g/j, c/z/s…) */
+var SPCONF={es:[['b','v'],['v','b'],['ll','y'],['y','ll'],['g','j'],['j','g'],['c','z'],['z','c'],['s','c'],['c','s'],['x','s'],['qu','k'],['k','qu']],ca:[['b','v'],['v','b'],['ss','s'],['s','ss'],['g','j'],['j','g'],['x','tx'],['tx','x'],['ç','s'],['s','ç'],['l·l','l'],['l','l·l']]};
+var ACC={a:'àá',e:'éè',i:'íï',o:'óò',u:'úü'};
+function spVariants(w,lang){
+  var lw=w.toLowerCase(),out={};
+  function add(x){out[x]=1}
+  (SPCONF[lang]||[]).forEach(function(p){var k=-1;while((k=lw.indexOf(p[0],k+1))>=0)add(lw.slice(0,k)+p[1]+lw.slice(k+p[0].length))});
+  if(lw[0]==='h')add(lw.slice(1));else if(/^[aeiou]/.test(lw))add('h'+lw);
+  for(var k=0;k<lw.length;k++){var a=ACC[lw[k]];if(a)for(var q=0;q<a.length;q++)add(lw.slice(0,k)+a[q]+lw.slice(k+1));var plain={'á':'a','à':'a','é':'e','è':'e','í':'i','ó':'o','ò':'o','ú':'u'}[lw[k]];if(plain)add(lw.slice(0,k)+plain+lw.slice(k+1))}
+  return Object.keys(out);
+}
+function spSuggest(w){
+  var T=SPELL.typo[SPELL.lang],res=[],seen={};
+  function push(x){if(w[0]!==w[0].toLowerCase())x=x[0].toUpperCase()+x.slice(1);if(!seen[x]&&x!==w){seen[x]=1;res.push(x)}}
+  var v1=spVariants(w,SPELL.lang);
+  v1.forEach(function(x){if(T.check(x))push(x)});
+  if(res.length<3)v1.forEach(function(x){spVariants(x,SPELL.lang).forEach(function(y){if(res.length<6&&T.check(y))push(y)})});
+  try{T.suggest(w,6).forEach(push)}catch(x){}
+  return res.slice(0,6);
+}
+function loadScript(src){return new Promise(function(ok,ko){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=function(){ko(new Error(src))};document.head.appendChild(sc)})}
+async function setSpell(lang){
+  SPELL.lang=lang;SPELL.cache={};spClear();
+  $('doc').setAttribute('spellcheck',lang?'false':'true');
+  if(!lang){$('spStat').textContent='Corrector desactivado.';$('spNext').classList.add('hidden');return}
+  if(!window.CSS||!CSS.highlights){$('spStat').textContent='Este navegador no puede marcar las palabras dudosas. Usa una versión reciente de Chrome, Edge o Firefox.';return}
+  if(!SPELL.typo[lang]){
+    $('spStat').textContent='Cargando el diccionario '+SPNAME[lang]+'…';
+    try{if(!(window.MQ_DIC&&MQ_DIC[lang]))await loadScript('assets/dic_'+lang+'.js');
+      await new Promise(function(r){setTimeout(r,30)});
+      var D=MQ_DIC[lang];SPELL.typo[lang]=new Typo(lang==='es'?'es_ES':'ca_ES',D.aff,D.dic);}
+    catch(x){$('spStat').textContent='No se ha podido cargar el diccionario. Comprueba que la carpeta assets está junto al programa.';return}
+  }
+  if(SPELL.lang===lang)spRun();
+}
+function spOk(w){
+  if(SPELL.user[w]||SPELL.ign[w])return true;
+  var c=SPELL.cache[w];if(c!=null)return c;
+  var T=SPELL.typo[SPELL.lang],r;
+  if(w.length<2||/\d/.test(w)||SPTEC[w.toLowerCase()]||(/^[A-ZÁÉÍÓÚÜÑÇ]+$/.test(w)&&w.length<=6))r=true;
+  else{r=T.check(w);if(!r&&/[·'’-]/.test(w))r=w.split(/['’-]/).every(function(p){return p.length<2||T.check(p)||T.check(p.toLowerCase())});if(!r&&w[0]!==w[0].toLowerCase())r=T.check(w.toLowerCase())}
+  SPELL.cache[w]=r;return r;
+}
+function spClear(){try{if(window.CSS&&CSS.highlights)CSS.highlights.delete('mq-spell')}catch(x){}SPELL.bad=[]}
+function spRun(){
+  clearTimeout(SPELL.t);
+  if(!SPELL.lang||!SPELL.typo[SPELL.lang]||VIEW!=='rev'||!MODEL)return;
+  var hl=new Highlight(),bad=[],RX=/[A-Za-zÀ-ÖØ-öø-ÿ·]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ·]+)*/g;
+  document.querySelectorAll('#doc [contenteditable=true]').forEach(function(root){
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+    while(n=w.nextNode()){var t=n.data,m;RX.lastIndex=0;while(m=RX.exec(t)){var word=m[0].replace(/^·+|·+$/g,'');if(!spOk(word)){var r=new Range();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);hl.add(r);bad.push({r:r,w:word})}}}
+  });
+  CSS.highlights.set('mq-spell',hl);SPELL.bad=bad;
+  var dist={};bad.forEach(function(x){dist[x.w.toLowerCase()]=1});
+  $('spStat').textContent=bad.length?bad.length+' palabra'+(bad.length>1?'s':'')+' dudosa'+(bad.length>1?'s':'')+' ('+SPNAME[SPELL.lang]+'). Clic derecho sobre una para corregirla.':'No hay palabras dudosas ('+SPNAME[SPELL.lang]+').';
+  $('spNext').classList.toggle('hidden',!bad.length);
+}
+function spSoon(ms){if(!SPELL.lang)return;clearTimeout(SPELL.t);SPELL.t=setTimeout(spRun,ms||350)}
+$('spLang').value=ls('maquetador_ortografia')||'';
+$('spLang').addEventListener('change',function(){ls('maquetador_ortografia',this.value);setSpell(this.value)});
+var SPI=-1;
+$('spNext').onclick=function(){if(!SPELL.bad.length)return;SPI=(SPI+1)%SPELL.bad.length;var x=SPELL.bad[SPI],el=x.r.startContainer.parentElement;el.scrollIntoView({block:'center'});var sel=getSelection();sel.removeAllRanges();sel.addRange(x.r.cloneRange());var ed=el.closest('[contenteditable]');if(ed)ed.focus({preventScroll:true});sel.removeAllRanges();sel.addRange(x.r.cloneRange())};
+function spClose(){var p=document.querySelector('.sppop');if(p)p.remove()}
+docEl.addEventListener('contextmenu',function(e){
+  if(!SPELL.lang||!SPELL.bad.length)return;
+  var pos=document.caretPositionFromPoint?document.caretPositionFromPoint(e.clientX,e.clientY):null,node,off;
+  if(pos){node=pos.offsetNode;off=pos.offset}else if(document.caretRangeFromPoint){var cr=document.caretRangeFromPoint(e.clientX,e.clientY);if(cr){node=cr.startContainer;off=cr.startOffset}}
+  var hit=SPELL.bad.filter(function(x){return x.r.startContainer===node&&off>=x.r.startOffset&&off<=x.r.endOffset})[0];
+  if(!hit)return;
+  e.preventDefault();spClose();
+  var p=document.createElement('div');p.className='sppop';p.innerHTML='<div class="w">'+esc(hit.w)+'</div><div class="wait">Buscando sugerencias…</div><hr><button data-sp="add">Añadir a mi diccionario</button><button data-sp="ign">Ignorar en este trabajo</button>';
+  document.body.appendChild(p);p.style.left=Math.min(e.clientX,innerWidth-p.offsetWidth-10)+'px';p.style.top=Math.min(e.clientY+8,innerHeight-p.offsetHeight-10)+'px';
+  setTimeout(function(){var sg=[];try{sg=spSuggest(hit.w)}catch(x){}var wt=p.querySelector('.wait');if(!wt)return;
+    wt.outerHTML=sg.length?sg.map(function(x){return '<button class="s" data-rep="'+esc(x)+'">'+esc(x)+'</button>'}).join(''):'<div class="wait">Sin sugerencias</div>'},20);
+  p.addEventListener('click',function(ev){var t=ev.target,d=t.dataset;
+    if(d.rep!=null){var ed=hit.r.startContainer.parentElement.closest('[contenteditable]');if(ed){ed.focus();var sel=getSelection();sel.removeAllRanges();sel.addRange(hit.r);document.execCommand('insertText',false,d.rep)}spClose();spSoon(50)}
+    else if(d.sp==='add'){SPELL.user[hit.w]=1;ls('maquetador_palabras',JSON.stringify(Object.keys(SPELL.user)));spClose();spRun()}
+    else if(d.sp==='ign'){SPELL.ign[hit.w]=1;spClose();spRun()}});
+  setTimeout(function(){document.addEventListener('mousedown',function f(ev){if(!ev.target.closest('.sppop')){spClose();document.removeEventListener('mousedown',f,true)}},true)},0);
+});
+
+/* ---------- informe para el alumno (PDF) ---------- */
+async function informe(){
+  if(!MODEL)return;
+  if(!window.jspdf){try{await loadScript('assets/jspdf.umd.min.js')}catch(x){return note('err','No se ha podido cargar el generador de PDF (assets/jspdf.umd.min.js).')}}
+  var J=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=18,y=M,lh=5;
+  var AC=[36,86,199];
+  function need(h){if(y+h>297-M){J.addPage();y=M}}
+  function txt(t,sz,bold,col,ind){J.setFont('helvetica',bold?'bold':'normal');J.setFontSize(sz||10);J.setTextColor.apply(J,col||[30,30,30]);var L=J.splitTextToSize(String(t),W-2*M-(ind||0));L.forEach(function(l){need(sz*.45);J.text(l,M+(ind||0),y);y+=(sz||10)*.45})}
+  function head(t){y+=3;need(10);J.setFont('helvetica','bold');J.setFontSize(12);J.setTextColor.apply(J,AC);J.text(t,M,y);y+=2;J.setDrawColor.apply(J,AC);J.setLineWidth(.4);J.line(M,y,W-M,y);y+=5}
+  var E=evalM(),T=rubTotal(),L=rubList(),au=CFG.meta.author||(MODEL.cover&&MODEL.cover.data.join(' · '))||'';
+  J.setFillColor.apply(J,AC);J.rect(0,0,W,26,'F');J.setTextColor(255,255,255);J.setFont('helvetica','bold');J.setFontSize(17);J.text('Informe de corrección',M,14);
+  J.setFont('helvetica','normal');J.setFontSize(9.5);J.text(new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})+($('cWho').value.trim()?' · '+$('cWho').value.trim():''),M,21);y=36;
+  txt(CFG.meta.title||FILE,14,true);if(au)txt(au,10,false,[90,90,90]);txt('Archivo: '+FILE,8.5,false,[130,130,130]);
+  if(T.any){y+=2;need(16);J.setDrawColor(220,224,232);J.setFillColor(244,247,252);J.roundedRect(M,y,W-2*M,14,2,2,'FD');J.setFont('helvetica','bold');J.setFontSize(11);J.setTextColor(60,60,60);J.text('Nota',M+5,y+9);J.setFontSize(18);J.setTextColor.apply(J,AC);J.text(fnum(T.t)+' / '+fnum(T.m),W-M-5,y+9.5,{align:'right'});y+=20}
+  if(L.length&&T.any){head('Rúbrica');L.forEach(function(r){need(7);J.setFont('helvetica','normal');J.setFontSize(10);J.setTextColor(30,30,30);J.text(J.splitTextToSize(r.n,120)[0],M,y);var v=E.sc[r.n];J.setFont('helvetica','bold');J.text((v===''||v==null?'–':fnum(parseFloat(String(v).replace(',','.'))))+' / '+fnum(r.max),W-M,y,{align:'right'});y+=lh;if(E.cm[r.n])txt(E.cm[r.n],9,false,[95,95,95],4);J.setDrawColor(230,232,238);J.setLineWidth(.2);J.line(M,y-2.5,W-M,y-2.5);y+=1.5})}
+  if((E.gen||'').trim()){head('Valoración general');txt(E.gen.trim(),10)}
+  var RL=reqList();if(RL.length){var RC=reqCheck(MODEL,RL);head('Apartados obligatorios');RC.forEach(function(x){need(6);var c={ok:[30,130,80],no:[190,40,40],vac:[200,120,0]}[x.st];J.setFont('helvetica','bold');J.setFontSize(9.5);J.setTextColor.apply(J,c);J.text({ok:'Está',no:'Falta',vac:'Vacío'}[x.st],M,y);J.setFont('helvetica','normal');J.setTextColor(30,30,30);J.text(J.splitTextToSize(x.r,W-2*M-18)[0],M+16,y);y+=lh})}
+  head('Revisión automática');
+  var figs=[],tbls=0,tcap=0,webs=0,heads=0;MODEL.blocks.forEach(function(b){if(b.k==='fig')b.items.forEach(function(i){if(!i.del)figs.push(i)});if(b.k==='table'&&!b.del){tbls++;if((b.cap||'').trim())tcap++}if(b.k==='p'&&b.role==='web')webs++;if(b.k==='p'&&(b.role==='h1'||b.role==='h2'))heads++});
+  var nocap=figs.filter(function(i){return !(i.cap||'').trim()}).length;
+  [['Títulos y subtítulos',String(heads)],['Imágenes',figs.length+(figs.length?' ('+(nocap?nocap+' sin pie':'todas con pie')+')':'')],['Tablas',tbls+(tbls?' ('+(tbls-tcap?(tbls-tcap)+' sin pie':'todas con pie')+')':'')],['Enlaces web',String(webs)],['Portada',MODEL.cover?(MODEL.cover.made?'No tenía (creada al maquetar)':'Sí'):'No']].forEach(function(r){need(6);J.setFont('helvetica','normal');J.setFontSize(10);J.setTextColor(30,30,30);J.text(r[0],M,y);J.setFont('helvetica','bold');J.text(r[1],W-M,y,{align:'right'});y+=lh});
+  if(SPELL.lang&&SPELL.typo[SPELL.lang]){var dw={};SPELL.bad.forEach(function(x){dw[x.w]=1});var ws=Object.keys(dw);y+=1;txt('Palabras dudosas ('+SPNAME[SPELL.lang]+'): '+(ws.length?ws.length+' — '+ws.slice(0,40).join(', ')+(ws.length>40?'…':''):'ninguna'),9.5,false,[60,60,60])}
+  var N=MODEL.blocks.filter(function(b){return b.note&&b.note.trim()});
+  if(N.length){head('Comentarios');N.forEach(function(b,k){need(10);txt((k+1)+'. '+blockLabel(b),9,true,[90,90,90]);txt(b.note.trim(),10,false,null,4);y+=1.5})}
+  var pc=J.getNumberOfPages();for(var p=1;p<=pc;p++){J.setPage(p);J.setFont('helvetica','normal');J.setFontSize(8);J.setTextColor(150,150,150);J.text('Maquetador de documentos · Página '+p+' de '+pc,W/2,290,{align:'center'})}
+  dl(J.output('blob'),(FILE||'trabajo')+'_informe.pdf');
+}
+$('bInf').onclick=informe;
 
 /* ---------- tablas ---------- */
 var LASTCELL=null;
