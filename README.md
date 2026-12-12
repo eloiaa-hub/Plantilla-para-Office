@@ -8,8 +8,18 @@ Programa HTML de un solo archivo, sin instalación y sin internet, para crear pl
 
 - `Generador_Plantillas.html`: el generador. Se abre con doble clic.
 - `Manual_Generador_Plantillas.html` y `Manual_Generador_Plantillas.pdf`: manual de ayuda.
+- `Maquetador.html` y la carpeta `assets`: el Maquetador de documentos (deben ir juntos). `Maquetador_de_documentos.zip` contiene todo lo necesario para usarlo sin conexión.
+- `Manual_Maquetador.html` y `Manual_Maquetador.pdf`: manual del Maquetador.
 - `index.html`: portada para GitHub Pages.
 
 Incluye estilos enlazados (Texto → Titular → Subtítulo), estilos opcionales, portada, índice automático, numeración de títulos, cabecera y pie configurables (también pares e impares), fondo de página, formatos de tabla, imágenes con pie numerado, notas al pie y tipos de documento de partida.
 
 Autor: Eloi A.A.
+
+## Maquetador de documentos v1
+
+![El Maquetador revisando un trabajo](img/maquetador.png)
+
+Abre un trabajo sin estilos (PDF con texto, `.docx` u `.odt`) y lo convierte en un documento maquetado para Word o LibreOffice: detecta portada, títulos, listas, pies de foto e índice escrito a mano, agrupa las fotos sueltas y añade portada, índice automático, cabecera y pie con numeración. Antes de descargar se revisa y corrige todo en pantalla. Funciona sin internet; el documento no sale del ordenador.
+
+Usa el motor de estilos del Generador (`assets/motor_plantillas.js`, que se regenera con `python3 assets/construir_motor.py`) y lee los PDF con [pdf.js](https://mozilla.github.io/pdf.js/) (licencia Apache 2.0, en `assets/pdfjs-LICENSE.txt`).
