@@ -343,7 +343,7 @@ function wStyles(cfg){
   if(cfg.fn.on){out+=wStyle('Nota','footnote text',{custom:false,based:'Texto',next:'Nota',pri:99,q:false,p:wSp(0,2,100)+'<w:ind w:firstLine="0"/><w:jc w:val="left"/>',r:wSz(cfg.fn.size)});
     out+='<w:style w:type="character" w:styleId="RefNota"><w:name w:val="footnote reference"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>';}
   if(cfg.tbl.on)out+=wStyle('Tabla','Tabla',{based:'Texto',next:'Tabla',pri:10,p:wSp(0,0,100)+'<w:ind w:firstLine="0"/><w:jc w:val="left"/>',r:wSz(cfg.tbl.size)})+wTableStyle(cfg);
-  return out+'</w:styles>';
+  return out+(cfg.__ext&&cfg.__ext.wStyles||'')+'</w:styles>';
 }
 function wInlineImg(cfg,rid,id,size){
   var z=size||imgSize(cfg),cx=Math.round(z[0]*36000),cy=Math.round(z[1]*36000),alt='Imagen de ejemplo: sustitúyela por la tuya';
@@ -601,7 +601,7 @@ function buildOtt(cfg,bg){
   if(cfg.foot.on){mp+='<style:footer>'+oPara(cfg,cfg.foot,'odd',false)+'</style:footer>';if(eo)mp+='<style:footer-left>'+oPara(cfg,cfg.foot,'even',false)+'</style:footer-left>';if(FF)mp+='<style:footer-first>'+oPara(cfg,cfg.foot,'first',false)+'</style:footer-first>'}
   mp+='</style:master-page>';
   var drawDef=bg?'<draw:fill-image draw:name="FondoPagina" xlink:href="Pictures/fondo.jpg" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>':'';
-  var styles=XH+'<office:document-styles '+ONS+' office:version="1.3"><office:font-face-decls>'+ff+'</office:font-face-decls><office:styles>'+drawDef+st+'</office:styles><office:automatic-styles>'+auto+'</office:automatic-styles><office:master-styles>'+mp+'</office:master-styles></office:document-styles>';
+  var styles=XH+'<office:document-styles '+ONS+' office:version="1.3"><office:font-face-decls>'+ff+'</office:font-face-decls><office:styles>'+drawDef+st+(cfg.__ext&&cfg.__ext.oStyles||'')+'</office:styles><office:automatic-styles>'+auto+'</office:automatic-styles><office:master-styles>'+mp+'</office:master-styles></office:document-styles>';
   var plan=cfg.__ext?cfg.__ext.plan:bodyPlan(cfg),autoBr={},autoC='',oFiles=[],ox={auto:function(x){autoC+=x},file:function(p,bytes,mt){oFiles.push([p,bytes,mt])}};
   function oTable(){
     var T=cfg.tbl,W=d[0]-P.left-P.right,fr=[.25,.4,.17,.18],rows=tblRows(cfg),bd=T.borderW+'pt solid '+T.borderColor,x='',seen={};

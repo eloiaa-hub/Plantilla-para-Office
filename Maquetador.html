@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maquetador de documentos v2</title>
+<title>Maquetador de documentos v3</title>
 <style>
 :root{--bg:#eef0f3;--panel:#fff;--line:#d5d9e0;--tx:#1d2330;--mut:#616b7c;--ac:#2456c7;--ac-tx:#fff;--soft:#f4f6f9;--stage:#c9ced6;--warn-bg:#fff3d6;--warn-tx:#6d4c00;--ok-bg:#e0f3e6;--ok-tx:#17592d;--err-bg:#fde4e2;--err-tx:#8c1d18;color-scheme:light}
 :root[data-theme=dark]{--bg:#14171d;--panel:#1e222b;--line:#353b47;--tx:#e8ebf0;--mut:#a0a9b8;--ac:#6d97f2;--ac-tx:#0c1220;--soft:#272c36;--stage:#0d0f13;--warn-bg:#3f3213;--warn-tx:#f6d98c;--ok-bg:#183524;--ok-tx:#a3e0b8;--err-bg:#46201e;--err-tx:#f7b9b4;color-scheme:dark}
@@ -99,8 +99,29 @@ body.drag #stage{outline:3px solid var(--ac);outline-offset:-3px}
 .cnt p{margin:0}
 #doc a,#doc .lnk{color:#0563c1;text-decoration:underline}
 .del{opacity:.38;text-decoration:line-through}
+.url{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:12px system-ui,sans-serif;color:#555}
+.url input{flex:1;min-width:0;font:12px system-ui,sans-serif;padding:2px 6px;border:1px solid #c7ccd5;border-radius:4px;background:#fff;color:#0563c1}
+.url input:placeholder-shown{border-color:#d98a00;background:#fff8e8}
+.brk{margin:10px 0 12px;border-top:2px dashed #9aa3b2;position:relative;height:0}
+.brk span{position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:#fff;padding:0 8px;font:600 11px system-ui,sans-serif;color:#6a7280;text-transform:uppercase;letter-spacing:.05em}
+.brk.blank{height:90px;border:2px dashed #9aa3b2;border-radius:6px;background:repeating-linear-gradient(45deg,#fafbfc,#fafbfc 8px,#f1f3f6 8px,#f1f3f6 16px)}
+.brk.blank span{top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:4px;padding:3px 8px}
+.ins{position:absolute;left:0;right:0;top:-8px;height:14px;z-index:3;display:flex;justify-content:center;align-items:center;gap:6px;opacity:0;transition:opacity .12s}
+.ins::before{content:"";position:absolute;left:0;right:0;top:6px;border-top:2px solid #2456c7;z-index:-1}
+.ins:hover,.ins:focus-within{opacity:1}
+.ins button,.insEnd button{font:11px system-ui,sans-serif;padding:0 8px;border-radius:10px;background:#fff;color:#2456c7;border:1px solid #2456c7;line-height:16px}
+.insEnd{display:flex;justify-content:center;gap:8px;align-items:center;margin:18px 0 0;font:12px system-ui,sans-serif;color:#8a92a0}
+.cvbtn{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;font:12px system-ui,sans-serif}
+.cvbtn .btn,.cvbtn button{font:12px system-ui,sans-serif;padding:3px 9px}
+[data-cv]:empty::before{color:#aab}
+[data-cv=sub]:empty::before{content:"Subtítulo (opcional)"}
+[data-cv=data]:empty::before{content:"Autor, ciclo y curso, fecha… (un dato por línea)"}
+.hfbar .z{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hfbar .z.c{text-align:center}.hfbar .z.r{text-align:right}
+.hfbar .tg{flex:none;font:600 9px system-ui,sans-serif;text-transform:uppercase;color:#9aa3b2;letter-spacing:.04em}
+.hfbar.two{flex-direction:column;gap:3px}.hfbar.two>div{display:flex;gap:10px}
+.evbox{border-left:3px solid var(--line);padding-left:8px;margin:2px 0 8px}
 .mark{width:4px;align-self:stretch;border-radius:2px;flex:none;margin-left:-14px}
-.m-h1{background:#2456c7}.m-h2{background:#5b8ff0}.m-text{background:transparent}.m-list,.m-olist{background:#2d9c6a}.m-del{background:#c0392b}.m-fig{background:#d98a00}.m-table{background:#8e5bd1}
+.m-brk{background:#9aa3b2}.m-web{background:#0e8a9e}.m-h1{background:#2456c7}.m-h2{background:#5b8ff0}.m-text{background:transparent}.m-list,.m-olist{background:#2d9c6a}.m-del{background:#c0392b}.m-fig{background:#d98a00}.m-table{background:#8e5bd1}
 .figs{display:grid;gap:10px;align-items:start}
 .figs figure{margin:0;position:relative;text-align:center}
 .figs img{max-width:100%;display:block;margin:0 auto;object-fit:contain;background:#f5f5f5}
@@ -136,7 +157,7 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
 </head>
 <body>
 <header class="top">
-  <h1>Maquetador de documentos v2<small>Por Eloi A.A.</small></h1>
+  <h1>Maquetador de documentos v3<small>Por Eloi A.A.</small></h1>
   <span class="sp"></span>
   <label class="btn" title="Abre un PDF, DOCX, ODT o una revisión guardada (.json)">Abrir documento<input id="fIn" type="file" accept=".pdf,.docx,.odt,.doc,.json" hidden></label>
   <button id="bSaveRev" disabled title="Guarda la revisión para seguir otro día">Guardar revisión</button>
@@ -154,6 +175,7 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
     <div class="chk"><input type="checkbox" id="oToc" checked><label for="oToc">Quitar el índice escrito a mano</label></div>
     <div class="chk"><input type="checkbox" id="oCaps" checked><label for="oCaps">Títulos en MAYÚSCULAS a minúsculas</label></div>
     <div class="chk"><input type="checkbox" id="oNums" checked><label for="oNums">Quitar los números escritos en los títulos</label></div>
+    <div class="chk"><input type="checkbox" id="oCov" checked><label for="oCov">Crear una portada si el trabajo no tiene</label></div>
     <button id="bRe" disabled title="Vuelve a analizar el documento; se pierden los cambios hechos en la revisión">Volver a analizar</button>
     <h3>Varios trabajos a la vez</h3>
     <div class="note">Maqueta varios documentos con el diseño actual y descarga un .zip con todos y un informe.</div>
@@ -181,22 +203,45 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
   </div></details>
   <details class="sec"><summary>5. Estructura</summary><div>
     <div class="chk"><input type="checkbox" id="sCover"><label for="sCover">Portada</label></div>
+    <div class="note" id="nCover">Si el trabajo no tenía portada, al marcarla se crea una con el título y el autor. Puedes escribir los datos y elegir la imagen en la revisión.</div>
     <div class="chk"><input type="checkbox" id="sToc"><label for="sToc">Índice automático</label></div>
     <div class="row" id="rTocT"><label for="sTocT">Título del índice</label><input type="text" id="sTocT"></div>
     <div class="row" id="rTocL"><label for="sTocL">Niveles</label><select id="sTocL"><option value="1">Solo Titular</option><option value="2">Titular y Subtítulo</option></select></div>
     <div class="chk"><input type="checkbox" id="sNum"><label for="sNum">Numerar los títulos (1, 2, 3…)</label></div>
     <div class="row" id="rNumL"><label for="sNumL">Qué numerar</label><select id="sNumL"><option value="1">Solo Titular</option><option value="2">Titular y Subtítulo</option></select></div>
     <div class="chk"><input type="checkbox" id="sPb"><label for="sPb">Cada Titular empieza en página nueva</label></div>
+    <div class="note">Para añadir un salto de página o una página en blanco, pasa el ratón por el borde de arriba de un párrafo o una imagen en la revisión.</div>
   </div></details>
   <details class="sec"><summary>6. Cabecera y pie</summary><div>
-    <div class="chk"><input type="checkbox" id="hOn"><label for="hOn">Cabecera</label></div>
+    <div class="chk"><input type="checkbox" id="pMir"><label for="pMir">Doble cara, como un libro (márgenes simétricos)</label></div>
+    <h3><span class="chk" style="margin:0"><input type="checkbox" id="hOn"><label for="hOn">Cabecera</label></span></h3>
+    <div id="hBox">
+    <div class="note hidden" id="hOddT">Páginas impares (derecha del libro abierto)</div>
     <div class="row"><label for="hL">Izquierda</label><input type="text" id="hL" data-z="1"></div>
+    <div class="row"><label for="hC">Centro</label><input type="text" id="hC" data-z="1"></div>
     <div class="row"><label for="hR">Derecha</label><input type="text" id="hR" data-z="1"></div>
-    <div class="chk"><input type="checkbox" id="fOn"><label for="fOn">Pie de página</label></div>
+    <div class="chk"><input type="checkbox" id="hDiff"><label for="hDiff">Distinta en páginas pares e impares</label></div>
+    <div class="evbox hidden" id="hEv"><div class="note">Páginas pares (izquierda del libro abierto)</div>
+      <div class="row"><label for="hEL">Izquierda</label><input type="text" id="hEL" data-z="1"></div>
+      <div class="row"><label for="hEC">Centro</label><input type="text" id="hEC" data-z="1"></div>
+      <div class="row"><label for="hER">Derecha</label><input type="text" id="hER" data-z="1"></div>
+      <button type="button" data-mirror="head" title="Pone en las pares lo mismo que en las impares, pero cambiado de lado">⇄ Copiar de las impares, al revés</button></div>
+    </div>
+    <h3><span class="chk" style="margin:0"><input type="checkbox" id="fOn"><label for="fOn">Pie de página</label></span></h3>
+    <div id="fBox">
+    <div class="note hidden" id="fOddT">Páginas impares (derecha del libro abierto)</div>
     <div class="row"><label for="fL">Izquierda</label><input type="text" id="fL" data-z="1"></div>
+    <div class="row"><label for="fC">Centro</label><input type="text" id="fC" data-z="1"></div>
     <div class="row"><label for="fR">Derecha</label><input type="text" id="fR" data-z="1"></div>
+    <div class="chk"><input type="checkbox" id="fDiff"><label for="fDiff">Distinto en páginas pares e impares</label></div>
+    <div class="evbox hidden" id="fEv"><div class="note">Páginas pares (izquierda del libro abierto)</div>
+      <div class="row"><label for="fEL">Izquierda</label><input type="text" id="fEL" data-z="1"></div>
+      <div class="row"><label for="fEC">Centro</label><input type="text" id="fEC" data-z="1"></div>
+      <div class="row"><label for="fER">Derecha</label><input type="text" id="fER" data-z="1"></div>
+      <button type="button" data-mirror="foot" title="Pone en las pares lo mismo que en las impares, pero cambiado de lado">⇄ Copiar de las impares, al revés</button></div>
+    </div>
     <div class="chips" id="chips"><button type="button" data-tk="{pag}">Nº página</button><button type="button" data-tk="{total}">Total</button><button type="button" data-tk="{titulo}">Título</button><button type="button" data-tk="{autor}">Autor</button><button type="button" data-tk="{fecha}">Fecha</button></div>
-    <div class="note">Haz clic en un campo y pulsa un botón para insertar el dato. La portada no lleva cabecera; el pie se mantiene si el diseño lo indica.</div>
+    <div class="note">Haz clic en un campo y pulsa un botón para insertar el dato. La portada es la página 1 (impar) y no lleva cabecera; el pie se mantiene si el diseño lo indica.</div>
   </div></details>
   <details class="sec"><summary>7. Imágenes</summary><div>
     <div class="row"><label for="iMax">Alto máximo en cuadrícula</label><input type="number" id="iMax" min="25" max="150" step="5"><span class="u">mm</span></div>
@@ -210,7 +255,7 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
     <span id="fname" style="font-weight:600"></span>
     <span class="seg" id="views"><button data-v="rev" class="on" title="Revisar y corregir">Revisión</button><button data-v="pag" title="Vista aproximada de las páginas">Páginas</button></span>
     <button id="bUndo" disabled title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
-    <div class="legend" id="legend"><span><i class="m-h1"></i>Titular</span><span><i class="m-h2"></i>Subtítulo</span><span><i class="m-list"></i>Lista</span><span><i class="m-fig"></i>Imágenes</span><span><i class="m-table"></i>Tabla</span><span><i class="m-del"></i>Eliminado</span></div>
+    <div class="legend" id="legend"><span><i class="m-h1"></i>Titular</span><span><i class="m-h2"></i>Subtítulo</span><span><i class="m-list"></i>Lista</span><span><i class="m-web"></i>Web</span><span><i class="m-fig"></i>Imágenes</span><span><i class="m-table"></i>Tabla</span><span><i class="m-del"></i>Eliminado</span></div>
     <span class="sp"></span>
     <span class="note" id="hint" style="margin:0">El menú de la izquierda de cada párrafo cambia su estilo; el texto se edita haciendo clic (Ctrl+B negrita, Ctrl+I cursiva).</span>
   </div>
@@ -241,7 +286,7 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorag
 function baseCfg(name,keep){
   var c=merge(clone(DEF),clone(PRESETS[name]||{}));
   applyTblPreset(c,{'Apuntes de clase':'cuadricula','Banda de color':'oscura','Editorial a dos caras':'libro','Examen':'cuadricula','Apuntes ISO':'apuntes'}[name]||'franjas');
-  c.head.diff=false;c.foot.diff=false;c.page.first=false;
+  c.page.first=false;
   if(!PRESETS[name]||!PRESETS[name].head||!PRESETS[name].head.odd)c.head.odd={l:'{titulo}',c:'',r:''};
   if(!PRESETS[name]||!PRESETS[name].foot||!PRESETS[name].foot.odd)c.foot.odd={l:'{autor}',c:'',r:'Página {pag} de {total}'};
   if(keep){c.meta=keep.meta;c.cover.on=keep.cover.on;c.toc.on=keep.toc.on;c.toc.title=keep.toc.title;c.toc.levels=keep.toc.levels;c.hnum.on=keep.hnum.on;c.hnum.levels=keep.hnum.levels;c.h1.pb=keep.h1.pb;c.img.num=keep.img.num;c.img.label=keep.img.label}
@@ -266,18 +311,19 @@ var lastGen=ls('plantilla_cfg');
 if(lastGen)$('bLast').classList.remove('hidden');
 $('bLast').onclick=function(){try{useCfg(JSON.parse(lastGen),'el diseño del Generador')}catch(e){}};
 $('fCfg').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(s){try{useCfg(JSON.parse(s),f.name)}catch(x){note('err','Ese archivo de ajustes no se puede leer.')}});e.target.value=''};
-function useCfg(o,from){snap();var keep=CFG;CFG=merge(clone(DEF),o);CFG.meta=keep.meta;CFG.cover.on=keep.cover.on;CFG.toc.on=keep.toc.on;CFG.hnum.on=keep.hnum.on;CFG.hnum.levels=keep.hnum.levels;CFG.toc.levels=Math.min(CFG.toc.levels,2);CFG.head.diff=false;CFG.foot.diff=false;PRESET='';syncPanel();render();note('ok','Diseño cargado: '+from+'.')}
+function useCfg(o,from){snap();var keep=CFG;CFG=merge(clone(DEF),o);CFG.meta=keep.meta;CFG.cover.on=keep.cover.on;CFG.toc.on=keep.toc.on;CFG.hnum.on=keep.hnum.on;CFG.hnum.levels=keep.hnum.levels;CFG.toc.levels=Math.min(CFG.toc.levels,2);PRESET='';syncPanel();render();note('ok','Diseño cargado: '+from+'.')}
 function note(kind,t){$('docWarn').innerHTML='<div class="msg '+kind+'">'+esc(t)+'</div>'+warnHtml()}
 function warnHtml(){return MODEL?MODEL.warnings.map(function(w){return '<div class="msg warn">'+esc(w)+'</div>'}).join(''):''}
 
-var BIND=[['mTitle','meta.title'],['mAuthor','meta.author'],['sCover','cover.on'],['sToc','toc.on'],['sTocT','toc.title'],['sTocL','toc.levels',1],['sNum','hnum.on'],['sNumL','hnum.levels',1],['sPb','h1.pb'],['hOn','head.on'],['hL','head.odd.l'],['hR','head.odd.r'],['fOn','foot.on'],['fL','foot.odd.l'],['fR','foot.odd.r'],['iNum','img.num'],['iLbl','img.label']];
+var BIND=[['mTitle','meta.title'],['mAuthor','meta.author'],['sCover','cover.on'],['sToc','toc.on'],['sTocT','toc.title'],['sTocL','toc.levels',1],['sNum','hnum.on'],['sNumL','hnum.levels',1],['sPb','h1.pb'],['pMir','page.mirror'],['hOn','head.on'],['hL','head.odd.l'],['hC','head.odd.c'],['hR','head.odd.r'],['hDiff','head.diff'],['hEL','head.even.l'],['hEC','head.even.c'],['hER','head.even.r'],['fOn','foot.on'],['fL','foot.odd.l'],['fC','foot.odd.c'],['fR','foot.odd.r'],['fDiff','foot.diff'],['fEL','foot.even.l'],['fEC','foot.even.c'],['fER','foot.even.r'],['iNum','img.num'],['iLbl','img.label']];
 function gp(p){return p.split('.').reduce(function(o,k){return o[k]},CFG)}
 function sp(p,v){var a=p.split('.'),o=CFG;for(var i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v}
 function syncPanel(){
   BIND.forEach(function(b){var el=$(b[0]),v=gp(b[1]);if(el.type==='checkbox')el.checked=!!v;else if(document.activeElement!==el)el.value=v==null?'':v});
   $('iMax').value=MAXH;
   $('rTocT').classList.toggle('hidden',!CFG.toc.on);$('rTocL').classList.toggle('hidden',!CFG.toc.on);$('rNumL').classList.toggle('hidden',!CFG.hnum.on);$('rLbl').classList.toggle('hidden',!CFG.img.num);
-  $('sCover').disabled=!(MODEL&&MODEL.cover);
+  $('sCover').disabled=!MODEL;
+  ['h','f'].forEach(function(p){var pa=p==='h'?CFG.head:CFG.foot;$(p+'Box').classList.toggle('hidden',!pa.on);$(p+'Ev').classList.toggle('hidden',!pa.diff);$(p+'OddT').classList.toggle('hidden',!pa.diff)});
   $('reqAl').disabled=!(MODEL&&MODEL.oldToc&&MODEL.oldToc.lines&&MODEL.oldToc.lines.length);
   Array.prototype.forEach.call(pbox.children,function(b){b.classList.toggle('on',b.textContent===PRESET)});
 }
@@ -287,10 +333,18 @@ BIND.forEach(function(b){var el=$(b[0]),txt=el.type==='text';
     if(!txt)snap();
     var v=el.type==='checkbox'?el.checked:b[2]?parseInt(el.value,10):el.value;sp(b[1],v);
     if(b[0]==='mTitle'&&MODEL&&MODEL.cover)MODEL.cover.title=v;
+    if(b[0]==='sCover'&&v&&MODEL&&!MODEL.cover)MODEL.cover=makeCover(CFG);
+    if((b[0]==='hDiff'||b[0]==='fDiff')&&v)mirrorEven(b[0]==='hDiff'?CFG.head:CFG.foot);
     syncPanel();schedule(txt?250:0)})});
 $('iMax').addEventListener('focus',snap);
 $('iMax').addEventListener('input',function(){var v=parseFloat(this.value);if(v>=25){MAXH=v;schedule(250)}});
 var rT=null,lastZone=null;
+/* pares = impares cambiadas de lado */
+function mirrorEven(pa){pa.even={l:pa.odd.r,c:pa.odd.c,r:pa.odd.l}}
+$('panel').addEventListener('click',function(e){var m=e.target.dataset&&e.target.dataset.mirror;if(!m)return;snap();mirrorEven(CFG[m]);syncPanel();render()});
+/* portada creada por el programa */
+function makeCover(cfg){return {title:cfg.meta.title,sub:'',data:cfg.meta.author?[cfg.meta.author]:[],img:null,made:true}}
+function prettyName(n){return (n||'Documento').replace(/_+/g,' ').replace(/\s+/g,' ').trim()}
 function schedule(ms){clearTimeout(rT);rT=setTimeout(render,ms||0)}
 $('panel').addEventListener('focusin',function(e){if(e.target.dataset&&e.target.dataset.z)lastZone=e.target});
 $('chips').addEventListener('mousedown',function(e){if(e.target.dataset.tk)e.preventDefault()});
@@ -345,11 +399,18 @@ async function openFile(f){
   }catch(err){console.error(err);MODEL=prev;unbusy();$('docWarn').innerHTML='<div class="msg err">'+esc(err.message||String(err))+'</div>'}
 }
 /* modelo y ajustes de un documento a partir de lo leído */
-function prepare(raw,cfg){
+function prepare(raw,cfg,name){
   var m=Analizar.analizar(raw,opts()),c=m.cover;
   if(c){cfg.meta.title=c.title;if(c.data.length)cfg.meta.author=c.data[c.data.length-1]}
-  else{var h=m.blocks.filter(function(b){return b.k==='p'&&b.role==='h1'})[0];cfg.meta.title=h?h.t:FILE}
-  cfg.cover.on=!!c;cfg.hnum.on=m.numbered;
+  else{
+    /* sin portada: el título es el nombre del archivo; si es genérico (Documento1, trabajo…), el primer Titular si es más grande que los demás */
+    var nm=prettyName(name||FILE),b0=m.blocks[0];
+    if(/^(documento|document|doc|trabajo|treball|proyecto|projecte|sin t[ií]tulo|untitled|nuevo|archivo)?[\s\d()_.-]*$/i.test(nm)&&b0&&b0.k==='p'&&b0.role==='h1'){
+      var mx=0;m.blocks.forEach(function(x,j){if(j&&x.k==='p'&&x.role==='h1'&&x.sz>mx)mx=x.sz});if(b0.sz>mx*1.15)nm=b0.t}
+    cfg.meta.title=nm;
+    if($('oCov').checked)m.cover=makeCover(cfg);
+  }
+  cfg.cover.on=!!m.cover;cfg.hnum.on=m.numbered;
   return m;
 }
 function analyse(){
@@ -359,8 +420,8 @@ function analyse(){
 function afterLoad(){
   var S=MODEL.stats,c=MODEL.cover;
   $('docInfo').textContent=({pdf:'PDF',docx:'Documento de Word',odt:'Documento de LibreOffice',rev:'Revisión guardada'})[MODEL.source]+(MODEL.source==='rev'?' abierta.':' analizado.');
-  $('docStats').innerHTML='<div class="stats"><span>Páginas: <b>'+(S.pages||'–')+'</b></span><span>Titulares: <b>'+S.h1+'</b></span><span>Subtítulos: <b>'+S.h2+'</b></span><span>Párrafos: <b>'+S.p+'</b></span><span>Imágenes: <b>'+S.img+'</b></span><span>Grupos de imágenes: <b>'+S.figs+'</b></span></div>'+
-    (c?'<div class="msg ok">Portada detectada.</div>':'')+(MODEL.oldToc?'<div class="msg ok">Se ha quitado el índice escrito a mano (página '+MODEL.oldToc.pg+'). Se generará uno automático.</div>':'');
+  $('docStats').innerHTML='<div class="stats"><span>Páginas: <b>'+(S.pages||'–')+'</b></span><span>Titulares: <b>'+S.h1+'</b></span><span>Subtítulos: <b>'+S.h2+'</b></span><span>Párrafos: <b>'+S.p+'</b></span><span>Imágenes: <b>'+S.img+'</b></span><span>Grupos de imágenes: <b>'+S.figs+'</b></span>'+(S.web?'<span>Enlaces web: <b>'+S.web+'</b></span>':'')+'</div>'+
+    (c?'<div class="msg ok">'+(c.made?'El trabajo no tenía portada: se ha creado una. Revisa sus datos.':'Portada detectada.')+'</div>':'')+(MODEL.oldToc?'<div class="msg ok">Se ha quitado el índice escrito a mano (página '+MODEL.oldToc.pg+'). Se generará uno automático.</div>':'');
   $('docWarn').innerHTML=warnHtml();
   $('bDocx').disabled=$('bOdt').disabled=$('bSaveRev').disabled=false;$('bRe').disabled=!RAW;
   $('busy').classList.add('hidden');$('doc').classList.remove('hidden');
@@ -376,7 +437,7 @@ document.addEventListener('drop',function(e){var fs=e.dataTransfer.files;if(fs.l
 /* ---------- guardar y abrir la revisión ---------- */
 $('bSaveRev').onclick=function(){
   if(!MODEL)return;
-  var o={app:'maquetador',v:2,file:FILE,model:MODEL,cfg:CFG,maxh:MAXH,preset:PRESET};
+  var o={app:'maquetador',v:3,file:FILE,model:MODEL,cfg:CFG,maxh:MAXH,preset:PRESET};
   dl(new Blob([JSON.stringify(o)],{type:'application/json'}),(FILE||'Documento')+'.revision.json');
   note('ok','Revisión guardada. Para seguir, ábrela con «Abrir documento».');
 };
@@ -404,8 +465,15 @@ function parseRuns(el){
 }
 
 /* ---------- revisión ---------- */
-var ROLES=[['h1','Titular'],['h2','Subtítulo'],['text','Texto'],['list','Lista'],['olist','Lista numerada'],['del','Eliminar']];
-var RNAME={h1:'Titular',h2:'Subtítulo',text:'Texto',list:'Lista',olist:'Lista numerada',del:'Eliminado'};
+var ROLES=[['h1','Titular'],['h2','Subtítulo'],['text','Texto'],['list','Lista'],['olist','Lista numerada'],['web','Web (enlace)'],['del','Eliminar']];
+var RNAME={h1:'Titular',h2:'Subtítulo',text:'Texto',list:'Lista',olist:'Lista numerada',web:'Web',del:'Eliminado'};
+/* cambia el estilo; si deja de ser título, recupera el texto y los enlaces originales */
+function setRole(b,role){
+  var wasH=b.role==='h1'||b.role==='h2',isH=role==='h1'||role==='h2';
+  if(wasH&&!isH&&b.orig&&b.t===b.orig.th){b.t=b.orig.t;b.runs=b.orig.runs}
+  b.role=role;
+}
+function firstHref(b){var r=b.runs&&b.runs.filter(function(x){return x.href})[0];return r?r.href:(b.href||'')}
 var LAYS=[['grid','Cuadrícula'],['full','A todo el ancho'],['half','Media página'],['side','Imagen y texto']];
 function fieldPrev(s,pag,tot){return (s||'').replace(/\{pag\}/g,pag||'1').replace(/\{total\}/g,tot||'N').replace(/\{titulo\}/g,CFG.meta.title).replace(/\{autor\}/g,CFG.meta.author||'').replace(/\{fecha\}/g,new Date().toLocaleDateString('es-ES'))}
 function cssFor(k){
@@ -417,11 +485,18 @@ function cssFor(k){
     '.r-h1 p{font-family:'+hf+';font-size:'+pt(h.size)+';color:'+h.color+';font-weight:'+(h.bold?700:400)+';font-style:'+(h.italic?'italic':'normal')+';margin:'+pt(h.before)+' 0 '+pt(h.after)+'!important;line-height:1.15;'+(h.rule?'border-bottom:'+Math.max(1,h.ruleW*.8)+'px solid '+(h.ruleColorOn?h.ruleColor:h.color)+';padding-bottom:4px':'')+'}'+
     '.r-h2 p{font-family:'+hf+';font-size:'+pt(s.size)+';color:'+(s.colorOn?s.color:h.color)+';font-weight:'+(s.bold?700:400)+';font-style:'+(s.italic?'italic':'normal')+';margin:'+pt(s.before)+' 0 '+pt(s.after)+'!important;line-height:1.15}'+
     '.r-list p{padding-left:'+mmx(7)+';text-indent:-'+mmx(4)+'!important;text-align:left!important}.r-list p::before{content:"•  "}'+
+    '.r-web p{text-align:left!important;text-indent:0!important;word-break:break-word;margin-bottom:'+pt(Math.max(3,t.after*.6))+'}'+
     '.r-olist p{padding-left:'+mmx(7)+';text-indent:-'+mmx(7)+'!important;text-align:left!important}'+
     '#doc .figs img{max-height:'+mmx(MAXH)+'}#doc .lay-full img{max-height:'+mmx(160)+'}#doc .lay-half img{max-height:'+mmx(Math.max(MAXH,80))+'}#doc .lay-side img{max-height:'+mmx(MAXH*1.15)+'}'+
     '#doc figcaption,#meas figcaption{font-size:'+pt(capSz(CFG))+';color:'+(CFG.img.capColor||t.color)+'}'+
     '.cvT{font-family:'+hf+';color:'+h.color+';font-weight:'+(h.bold?700:400)+';line-height:1.15}.tocT{font-family:'+hf+';font-size:'+pt(h.size)+';color:'+h.color+';font-weight:'+(h.bold?700:400)+';margin:0 0 '+pt(12)+'}';
 }
+function hfBar(pa,cls){
+  function row(z,tg){return (tg?'<span class="tg">'+tg+'</span>':'')+['l','c','r'].map(function(k){return '<span class="z '+k+'">'+esc(fieldPrev(z[k]))+'</span>'}).join('')}
+  if(!pa.diff)return '<div class="hfbar'+cls+'">'+row(pa.odd)+'</div>';
+  return '<div class="hfbar two'+cls+'"><div>'+row(pa.odd,'Impares')+'</div><div>'+row(pa.even,'Pares')+'</div></div>';
+}
+function insBar(i){return '<div class="ins"><button data-ins="'+i+':0" title="Insertar aquí un salto de página">+ Salto de página</button><button data-ins="'+i+':1" title="Insertar aquí una página en blanco">+ Página en blanco</button></div>'}
 function render(){
   if(!MODEL)return;
   $('views').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.v===VIEW)});
@@ -434,21 +509,22 @@ function renderReview(){
   var t=CFG.t,h=CFG.h1,hf='"'+(h.font||t.font)+'",sans-serif';
   var H='<style>'+cssFor(k)+'#doc .sheet{width:'+mmx(d[0])+';padding:0 '+mmx(CFG.page.right)+' 30px '+mmx(CFG.page.left)+'}</style><div class="sheet">';
   var num=[0,0];
-  if(CFG.head.on)H+='<div class="hfbar"><span>'+esc(fieldPrev(CFG.head.odd.l))+'</span><span>'+esc(fieldPrev(CFG.head.odd.r))+'</span></div>';else H+='<div style="height:20px"></div>';
+  if(CFG.head.on)H+=hfBar(CFG.head,'');else H+='<div style="height:20px"></div>';
   var c=MODEL.cover;
   if(c&&CFG.cover.on){
-    H+='<div class="card"><h4>Portada</h4><div class="cvT" style="font-size:'+pt(Math.min(CFG.cover.size,28))+'" contenteditable="true" data-cv="title">'+esc(CFG.meta.title)+'</div>'+
+    H+='<div class="card"><h4>Portada'+(c.made?' · creada por el programa':'')+'</h4><div class="cvT" style="font-size:'+pt(Math.min(CFG.cover.size,28))+'" contenteditable="true" data-cv="title">'+esc(CFG.meta.title)+'</div>'+
       '<div style="font-size:'+pt(14)+';color:'+(CFG.cover.subColor||h.color)+';margin:4px 0" contenteditable="true" data-cv="sub">'+esc(c.sub)+'</div>'+
       (c.img?'<div class="covwrap"><img class="covimg'+(c.img.del?' del':'')+'" src="'+c.img.src+'" alt="Imagen de portada"><button class="x" data-cvimg="1">'+(c.img.del?'↺':'✕')+'</button></div>':'')+
+      '<div class="cvbtn"><label class="btn" title="Imagen de tu ordenador">'+(c.img?'Cambiar la imagen…':'Poner una imagen…')+'<input type="file" accept="image/*" data-cvfile="1" hidden></label>'+(docImgs().length?'<button data-cvpick="1" title="Va pasando por las imágenes del trabajo">'+(c.img?'Otra imagen del trabajo':'Usar una imagen del trabajo')+'</button>':'')+'</div>'+
       '<div contenteditable="true" data-cv="data" style="white-space:pre-wrap;font-size:'+pt(t.size)+'">'+esc(c.data.join('\n'))+'</div><div class="note" style="color:#888">Cada línea es un dato de la portada (curso, autores…).</div></div>';
   }else if(c){H+='<div class="card"><h4>Portada desactivada</h4></div>'}
   if(CFG.toc.on)H+='<div class="card"><h4>'+esc(CFG.toc.title)+' · se genera automáticamente</h4><div style="font-size:12px;color:#666">Con los Titulares'+(CFG.toc.levels>1?' y Subtítulos':'')+' del documento.</div></div>';
   MODEL.blocks.forEach(function(b,i){
     if(b.k==='p'){
       var lab='';if(CFG.hnum.on&&(b.role==='h1'||(b.role==='h2'&&CFG.hnum.levels>1))){if(b.role==='h1'){num[0]++;num[1]=0;lab=num[0]+'  '}else{num[1]++;lab=num[0]+'.'+num[1]+'  '}}
-      var rich=b.runs&&(b.role==='text'||b.role==='list'||b.role==='olist');
-      H+='<div class="blk r-'+b.role+'" data-i="'+i+'"><span class="mark m-'+b.role+'"></span><div class="ctl"><select data-role="'+i+'" title="Estilo del párrafo">'+ROLES.map(function(r){return '<option value="'+r[0]+'"'+(r[0]===b.role?' selected':'')+'>'+r[1]+'</option>'}).join('')+'</select>'+(i&&MODEL.blocks[i-1].k==='p'?'<button data-join="'+i+'" title="Unir con el párrafo anterior">⤒</button>':'')+'</div>'+
-        '<div class="cnt"><p class="'+(b.role==='del'?'del':'')+'">'+(lab?'<span style="color:'+(CFG.hnum.colorOn?CFG.hnum.color:'inherit')+'">'+lab+'</span>':'')+'<span contenteditable="true" data-t="'+i+'">'+(rich?runsHtml(b.runs):esc(b.t))+'</span></p></div></div>';
+      var rich=b.runs&&(b.role==='text'||b.role==='list'||b.role==='olist'||b.role==='web');
+      H+='<div class="blk r-'+b.role+'" data-i="'+i+'">'+insBar(i)+'<span class="mark m-'+b.role+'"></span><div class="ctl"><select data-role="'+i+'" title="Estilo del párrafo">'+ROLES.map(function(r){return '<option value="'+r[0]+'"'+(r[0]===b.role?' selected':'')+'>'+r[1]+'</option>'}).join('')+'</select>'+(i&&MODEL.blocks[i-1].k==='p'?'<button data-join="'+i+'" title="Unir con el párrafo anterior">⤒</button>':'')+'</div>'+
+        '<div class="cnt"><p class="'+(b.role==='del'?'del':'')+'">'+(lab?'<span style="color:'+(CFG.hnum.colorOn?CFG.hnum.color:'inherit')+'">'+lab+'</span>':'')+'<span contenteditable="true" data-t="'+i+'">'+(rich?runsHtml(b.runs):esc(b.t))+'</span></p>'+(b.role==='web'?'<div class="url" title="Dirección del enlace">🔗<input type="text" data-url="'+i+'" value="'+esc(firstHref(b))+'" placeholder="Escribe la dirección web (https://…)" spellcheck="false"></div>':'')+'</div></div>';
     }else if(b.k==='fig'){
       var ctl='<div class="ctl"><select data-lay="'+i+'" title="Colocación de las imágenes">'+LAYS.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===b.layout?' selected':'')+'>'+l[1]+'</option>'}).join('')+'</select>'+(b.layout==='grid'?'<select data-cols="'+i+'" title="Columnas">'+[2,3,4].map(function(n){return '<option'+(n===b.cols?' selected':'')+'>'+n+'</option>'}).join('')+'</select>':'')+
         (MODEL.blocks[i+1]&&MODEL.blocks[i+1].k==='fig'?'<button data-merge="'+i+'" title="Unir con el grupo de imágenes siguiente">⤓</button>':'')+(b.items.length>1?'<button data-split="'+i+'" title="Separar en imágenes sueltas">⇄</button>':'')+'</div>';
@@ -456,12 +532,15 @@ function renderReview(){
       if(b.layout==='side')g=b.items.map(function(it,j){return '<figure class="side'+(it.del?' gone':'')+'"><div style="position:relative"><img src="'+it.src+'" alt=""><button class="x" data-del="'+i+':'+j+'">'+(it.del?'↺':'✕')+'</button><figcaption contenteditable="true" data-cap="'+i+':'+j+'">'+esc(it.cap)+'</figcaption></div><div class="stx" contenteditable="true" data-side="'+i+':'+j+'">'+esc(it.side)+'</div></figure>'}).join('');
       else g=b.items.map(function(it,j){return '<figure class="'+(it.del?'gone':'')+'"><img src="'+it.src+'" alt=""><button class="x" data-del="'+i+':'+j+'" title="'+(it.del?'Recuperar':'Quitar')+' esta imagen">'+(it.del?'↺':'✕')+'</button><figcaption contenteditable="true" data-cap="'+i+':'+j+'">'+esc(it.cap)+'</figcaption></figure>'}).join('');
       var cols=b.layout==='grid'?b.cols:1,wid=b.layout==='half'?'width:50%;margin:0 auto':'';
-      H+='<div class="blk lay-'+b.layout+'" data-i="'+i+'"><span class="mark m-fig"></span>'+ctl+'<div class="cnt" style="padding:6px 0 10px"><div class="figs" style="grid-template-columns:repeat('+cols+',1fr);'+wid+'">'+g+'</div></div></div>';
+      H+='<div class="blk lay-'+b.layout+'" data-i="'+i+'">'+insBar(i)+'<span class="mark m-fig"></span>'+ctl+'<div class="cnt" style="padding:6px 0 10px"><div class="figs" style="grid-template-columns:repeat('+cols+',1fr);'+wid+'">'+g+'</div></div></div>';
     }else if(b.k==='table'){
-      H+='<div class="blk" data-i="'+i+'"><span class="mark m-table"></span><div class="ctl"><select data-tdel="'+i+'"><option value="0">Tabla</option><option value="1"'+(b.del?' selected':'')+'>Eliminar</option></select></div><div class="cnt" style="padding:4px 0 10px"><table class="dat'+(b.del?' del':'')+'">'+b.rows.map(function(r){return '<tr>'+r.map(function(x){return '<td>'+esc(x).replace(/\n/g,'<br>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div></div>';
+      H+='<div class="blk" data-i="'+i+'">'+insBar(i)+'<span class="mark m-table"></span><div class="ctl"><select data-tdel="'+i+'"><option value="0">Tabla</option><option value="1"'+(b.del?' selected':'')+'>Eliminar</option></select></div><div class="cnt" style="padding:4px 0 10px"><table class="dat'+(b.del?' del':'')+'">'+b.rows.map(function(r){return '<tr>'+r.map(function(x){return '<td>'+esc(x).replace(/\n/g,'<br>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div></div>';
+    }else if(b.k==='brk'){
+      H+='<div class="blk" data-i="'+i+'">'+insBar(i)+'<span class="mark m-brk"></span><div class="ctl"><select data-brk="'+i+'" title="Tipo de salto"><option value="0">Salto de página</option><option value="1"'+(b.blank?' selected':'')+'>Página en blanco</option><option value="x">Quitar</option></select></div><div class="cnt"><div class="brk'+(b.blank?' blank':'')+'"><span>'+(b.blank?'Página en blanco':'Salto de página')+'</span></div></div></div>';
     }
   });
-  if(CFG.foot.on)H+='<div class="hfbar foot"><span>'+esc(fieldPrev(CFG.foot.odd.l))+'</span><span>'+esc(fieldPrev(CFG.foot.odd.r))+'</span></div>';
+  if(CFG.foot.on)H+=hfBar(CFG.foot,' foot');
+  H+='<div class="insEnd">Añadir al final: <button data-ins="'+MODEL.blocks.length+':0">+ Salto de página</button><button data-ins="'+MODEL.blocks.length+':1">+ Página en blanco</button></div>';
   H+='</div>';
   var st=$('stage').scrollTop;$('doc').innerHTML=H;$('stage').scrollTop=st;
 }
@@ -474,20 +553,26 @@ function showSug(){
   if(!SUG||VIEW!=='rev'){el.classList.add('hidden');return}
   el.innerHTML='Hay <b>'+SUG.list.length+'</b> párrafo'+(SUG.list.length>1?'s':'')+' parecido'+(SUG.list.length>1?'s':'')+' (mismo tamaño de letra'+(SUG.bold?' y en negrita':'')+') como '+esc(RNAME[SUG.from])+'. <button id="sugOk" class="main">Cambiar también a '+esc(RNAME[SUG.to])+'</button><button id="sugNo">No</button>';
   el.classList.remove('hidden');
-  $('sugOk').onclick=function(){snap();SUG.list.forEach(function(j){MODEL.blocks[j].role=SUG.to});var l=SUG.list;SUG=null;render();l.forEach(function(j){var e=document.querySelector('.blk[data-i="'+j+'"]');if(e)e.classList.add('flash')})};
+  $('sugOk').onclick=function(){snap();SUG.list.forEach(function(j){setRole(MODEL.blocks[j],SUG.to)});var l=SUG.list;SUG=null;render();l.forEach(function(j){var e=document.querySelector('.blk[data-i="'+j+'"]');if(e)e.classList.add('flash')})};
   $('sugNo').onclick=function(){SUG=null;showSug()};
 }
 var docEl=$('doc');
 docEl.addEventListener('change',function(e){var d=e.target.dataset;
-  if(d.role){snap();var i=+d.role,b=MODEL.blocks[i],from=b.role;b.role=e.target.value;
+  if(d.role){snap();var i=+d.role,b=MODEL.blocks[i],from=b.role;setRole(b,e.target.value);
     var list=[];if(b.sz!=null)MODEL.blocks.forEach(function(x,j){if(j!==i&&x.k==='p'&&x.role===from&&x.sz===b.sz&&x.bold===b.bold)list.push(j)});
     SUG=list.length&&from!==b.role?{to:b.role,from:from,list:list,bold:b.bold}:null;render()}
   else if(d.lay){snap();var bb=MODEL.blocks[+d.lay];bb.layout=e.target.value;if(bb.layout==='grid'&&bb.cols<2)bb.cols=Math.min(3,Math.max(2,bb.items.length));render()}
   else if(d.cols){snap();MODEL.blocks[+d.cols].cols=+e.target.value;render()}
   else if(d.tdel){snap();MODEL.blocks[+d.tdel].del=e.target.value==='1';render()}
+  else if(d.brk){snap();if(e.target.value==='x')MODEL.blocks.splice(+d.brk,1);else MODEL.blocks[+d.brk].blank=e.target.value==='1';render()}
+  else if(d.cvfile){var fl=e.target.files[0];if(fl)coverFromFile(fl)}
 });
-docEl.addEventListener('focusin',function(e){if(e.target.isContentEditable)snap()});
+docEl.addEventListener('focusin',function(e){if(e.target.isContentEditable||e.target.dataset.url)snap()});
 docEl.addEventListener('input',function(e){var el=e.target,d=el.dataset,v=el.innerText.replace(/ /g,' ');
+  if(d.url){var bu=MODEL.blocks[+d.url],u=el.value.trim();if(/^www\./i.test(u))u='http://'+u;
+    if(bu.runs&&bu.runs.some(function(x){return x.href})){var old=firstHref(bu);bu.runs.forEach(function(x){if(x.href===old)x.href=u||null})}
+    else bu.runs=[{s:bu.t,b:false,i:false,href:u||null}];
+    bu.href=u;if(!Analizar.hasFmt(bu.runs))delete bu.runs;return}
   if(d.t){var b=MODEL.blocks[+d.t],r=parseRuns(el);if(Analizar.hasFmt(r)){b.runs=r;b.t=Analizar.runsText(r)}else{delete b.runs;b.t=v.replace(/\s+/g,' ').trim()}}
   else if(d.cap){var p=d.cap.split(':');MODEL.blocks[+p[0]].items[+p[1]].cap=v.replace(/\n+/g,' ').trim()}
   else if(d.side){var q=d.side.split(':');MODEL.blocks[+q[0]].items[+q[1]].side=v.trim()}
@@ -505,8 +590,20 @@ docEl.addEventListener('click',function(e){var d=e.target.dataset;
   else if(d.split){snap();var k=+d.split,h=MODEL.blocks[k];MODEL.blocks.splice.apply(MODEL.blocks,[k,1].concat(h.items.map(function(it){return {k:'fig',layout:h.layout==='side'?'side':'half',cols:1,items:[it]}})));SUG=null;render()}
   else if(d.del){snap();var p=d.del.split(':'),it=MODEL.blocks[+p[0]].items[+p[1]];it.del=!it.del;render()}
   else if(d.cvimg){snap();MODEL.cover.img.del=!MODEL.cover.img.del;render()}
+  else if(d.cvpick){var L=docImgs();if(!L.length)return;snap();var c=MODEL.cover,k=((c.pick==null?-1:c.pick)+1)%L.length;c.pick=k;c.img={src:L[k].src,pw:L[k].pw,ph:L[k].ph};render()}
+  else if(d.ins){snap();var q=d.ins.split(':');MODEL.blocks.splice(+q[0],0,{k:'brk',blank:q[1]==='1'});SUG=null;render();var nb=document.querySelector('.blk[data-i="'+q[0]+'"]');if(nb)nb.classList.add('flash')}
 });
 
+/* imágenes del trabajo (para la portada) */
+function docImgs(){var o=[];MODEL.blocks.forEach(function(b){if(b.k==='fig')b.items.forEach(function(it){if(!it.del)o.push(it)})});return o}
+function coverFromFile(fl){
+  var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
+    var src=rd.result;
+    if(!/^data:image\/(png|jpeg)/.test(src)){var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);src=cv.toDataURL('image/png')}
+    snap();MODEL.cover.img={src:src,pw:im.naturalWidth,ph:im.naturalHeight};MODEL.cover.pick=null;render()};
+    im.onerror=function(){note('err','Esa imagen no se puede abrir.')};im.src=rd.result};
+  rd.readAsDataURL(fl);
+}
 /* ---------- vista por páginas (aproximada) ---------- */
 function figRows(b,W){
   var it=b.items.filter(function(x){return !x.del}),F=Exportar.fit,rows=[];
@@ -527,8 +624,8 @@ function renderPages(){
     if(b.k==='p'){
       if(b.role==='del'||!b.t.trim())return;
       var lab='';if(CFG.hnum.on&&(b.role==='h1'||(b.role==='h2'&&CFG.hnum.levels>1))){if(b.role==='h1'){num[0]++;num[1]=0;lab=num[0]+' '}else{num[1]++;lab=num[0]+'.'+num[1]+' '}}
-      var inner=(b.runs&&b.role!=='h1'&&b.role!=='h2')?runsHtml(b.runs):esc(b.t);
-      U.push({html:'<div class="u r-'+b.role+'"><p>'+(lab?'<span style="color:'+(CFG.hnum.colorOn?CFG.hnum.color:'inherit')+'">'+lab+'</span>':'')+inner+'</p></div>',keep:b.role==='h1'||b.role==='h2',pb:b.role==='h1'&&CFG.h1.pb,split:b.role==='text'||b.role==='list'||b.role==='olist',head:(b.role==='h1'||b.role==='h2')?{lv:b.role==='h1'?1:2,t:(lab?lab.replace(' ','  '):'')+b.t}:null});
+      var inner=b.role==='web'?runsHtml(Exportar.webRuns(b)):(b.runs&&b.role!=='h1'&&b.role!=='h2')?runsHtml(b.runs):esc(b.t);
+      U.push({html:'<div class="u r-'+b.role+'"><p>'+(lab?'<span style="color:'+(CFG.hnum.colorOn?CFG.hnum.color:'inherit')+'">'+lab+'</span>':'')+inner+'</p></div>',keep:b.role==='h1'||b.role==='h2',pb:b.role==='h1'&&CFG.h1.pb,split:b.role==='text'||b.role==='list'||b.role==='olist'||b.role==='web',head:(b.role==='h1'||b.role==='h2')?{lv:b.role==='h1'?1:2,t:(lab?lab.replace(' ','  '):'')+b.t}:null});
     }else if(b.k==='fig'){
       figRows(b,W).forEach(function(r){
         var h;
@@ -536,6 +633,7 @@ function renderPages(){
         else h='<div class="u"><div class="fr" style="margin:'+px(1)+'px 0 '+px(2)+'px">'+r.items.map(function(x){return '<figure style="width:'+px(r.cw)+'px"><img src="'+x.it.src+'" style="width:'+px(x.w)+'px;height:'+px(x.h)+'px">'+cap(x.it.cap)+'</figure>'}).join('')+'</div></div>';
         U.push({html:h});
       });
+    }else if(b.k==='brk'){U.push({html:'<div class="u"></div>',brk:1,blank:b.blank});
     }else if(b.k==='table'&&!b.del){
       U.push({html:'<div class="u" style="margin:'+px(1)+'px 0 '+px(3)+'px"><table class="dat" style="width:100%;font-size:'+pt(CFG.tbl.size)+'px">'+b.rows.map(function(r,i){return '<tr>'+r.map(function(x){return '<td'+(i===0&&CFG.tbl.headOn?' style="background:'+(CFG.tbl.headFill||'#eee')+';color:'+CFG.tbl.headTxt+';font-weight:700"':'')+'>'+esc(x).replace(/\n/g,'<br>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>',split:true});
     }
@@ -547,6 +645,7 @@ function renderPages(){
   var pages=[[]],used=0;
   function np(){pages.push([]);used=0}
   U.forEach(function(u,i){
+    if(u.brk){if(used>0||pages[pages.length-1].length)np();if(u.blank)np();return}
     if(u.pb&&used>0)np();
     var nx=U[i+1];
     if(u.keep&&nx&&used>0&&used+u.h+(nx.split?Math.min(nx.h,lh*2):Math.min(nx.h,BH*.6))>BH)np();
@@ -567,13 +666,15 @@ function renderPages(){
   var heads=[];pages.forEach(function(pg,pi){pg.forEach(function(pc){if(pc.off===0&&pc.u.head&&pc.u.head.lv<=CFG.toc.levels)heads.push({t:pc.u.head.t,lv:pc.u.head.lv,p:first+pi+1})})});
   /* dibujar */
   var Hs='<style>'+cssFor(k)+'</style><div class="pages">',pw=px(d[0]),ph=px(d[1]);
-  function hf(pn,isFirst){
-    var o='',fs=pt(CFG.head.size||9);
-    if(CFG.head.on&&!isFirst)o+='<div class="hf" style="left:'+px(P.left)+'px;right:'+px(P.right)+'px;top:'+px(Math.max(4,P.top/3))+'px;font-size:'+fs+'px;color:'+CFG.head.txt+';'+(CFG.head.deco==='rule'?'border-bottom:1px solid '+CFG.head.color+';padding-bottom:2px':'')+'"><span>'+esc(fieldPrev(CFG.head.odd.l,pn,total))+'</span><span>'+esc(fieldPrev(CFG.head.odd.r,pn,total))+'</span></div>';
-    if(CFG.foot.on&&(!isFirst||CFG.cover.keepFoot))o+='<div class="hf" style="left:'+px(P.left)+'px;right:'+px(P.right)+'px;bottom:'+px(Math.max(4,P.bottom/3))+'px;font-size:'+pt(CFG.foot.size||9)+'px;color:'+CFG.foot.txt+';'+(CFG.foot.deco==='ruleT'?'border-top:1px solid '+CFG.foot.color+';padding-top:2px':'')+'"><span>'+esc(fieldPrev(CFG.foot.odd.l,pn,total))+'</span><span>'+esc(fieldPrev(CFG.foot.odd.r,pn,total))+'</span></div>';
+  function zs(z,pn){return ['l','c','r'].map(function(k){return '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;text-align:'+{l:'left',c:'center',r:'right'}[k]+'">'+esc(fieldPrev(z[k],pn,total))+'</span>'}).join('')}
+  function hf(pn,isFirst,L,Rm){
+    var o='',fs=pt(CFG.head.size||9),ev=pn%2===0;
+    if(CFG.head.on&&!isFirst)o+='<div class="hf" style="left:'+px(L)+'px;right:'+px(Rm)+'px;top:'+px(Math.max(4,P.top/3))+'px;font-size:'+fs+'px;color:'+CFG.head.txt+';'+(CFG.head.deco==='rule'?'border-bottom:1px solid '+CFG.head.color+';padding-bottom:2px':'')+'">'+zs(ev&&CFG.head.diff?CFG.head.even:CFG.head.odd,pn)+'</div>';
+    if(CFG.foot.on&&(!isFirst||CFG.cover.keepFoot))o+='<div class="hf" style="left:'+px(L)+'px;right:'+px(Rm)+'px;bottom:'+px(Math.max(4,P.bottom/3))+'px;font-size:'+pt(CFG.foot.size||9)+'px;color:'+CFG.foot.txt+';'+(CFG.foot.deco==='ruleT'?'border-top:1px solid '+CFG.foot.color+';padding-top:2px':'')+'">'+zs(ev&&CFG.foot.diff?CFG.foot.even:CFG.foot.odd,pn)+'</div>';
     return o;
   }
-  function page(pn,inner,isFirst,extra){return '<div class="pgwrap"><b>Página '+pn+'</b><div class="pg" style="width:'+pw+'px;height:'+ph+'px">'+(extra||'')+hf(pn,isFirst)+'<div class="pb" style="left:'+px(P.left)+'px;top:'+px(P.top)+'px;width:'+BW+'px;height:'+BH+'px">'+inner+'</div></div></div>'}
+  function page(pn,inner,isFirst,extra){var sw=P.mirror&&pn%2===0,L=sw?P.right:P.left,Rm=sw?P.left:P.right;
+    return '<div class="pgwrap"><b>Página '+pn+'</b><div class="pg" style="width:'+pw+'px;height:'+ph+'px">'+(extra||'')+hf(pn,isFirst,L,Rm)+'<div class="pb" style="left:'+px(L)+'px;top:'+px(P.top)+'px;width:'+BW+'px;height:'+BH+'px">'+inner+'</div></div></div>'}
   var pn=1;
   if(cov){var c=MODEL.cover,V=CFG.cover,ci='';
     if(c.img&&!c.img.del){var z=Exportar.fit(c.img,W,125);ci='<div style="text-align:center;margin:'+pt(14)+'px 0 '+pt(20)+'px"><img src="'+c.img.src+'" style="width:'+px(z[0])+'px;height:'+px(z[1])+'px"></div>'}
@@ -613,9 +714,9 @@ async function lote(fileList){
     var row={f:f.name};
     try{
       var raw=await Importar.leer(f,function(t){$('busyTx').textContent=(i+1)+' de '+files.length+' · '+t});
-      var cfg=clone(CFG);cfg.meta.author='';var m=prepare(raw,cfg);
+      var cfg=clone(CFG);cfg.meta.author='';var m=prepare(raw,cfg,f.name.replace(/\.[^.]+$/,''));
       for(var j=0;j<fmt.length;j++){var blob=fmt[j]==='docx'?Exportar.docx(m,cfg,MAXH,bg):Exportar.odt(m,cfg,MAXH,bg);out.push([name+'_maquetado.'+fmt[j],new Uint8Array(await blob.arrayBuffer())])}
-      var S=m.stats;row.ok=1;row.title=cfg.meta.title;row.author=cfg.meta.author;row.pages=S.pages;row.h1=S.h1;row.img=S.img;row.cover=!!m.cover;row.toc=!!m.oldToc;row.warn=m.warnings.join(' ');
+      var S=m.stats;row.ok=1;row.title=cfg.meta.title;row.author=cfg.meta.author;row.pages=S.pages;row.h1=S.h1;row.img=S.img;row.cover=m.cover?(m.cover.made?'Creada':'Sí'):'No';row.toc=!!m.oldToc;row.warn=m.warnings.join(' ');
       if(L.length){var R=reqCheck(m,L);row.miss=R.filter(function(x){return x.st==='no'}).map(function(x){return x.r});row.emp=R.filter(function(x){return x.st==='vac'}).map(function(x){return x.r})}
     }catch(err){row.err=err.message||String(err)}
     rep.push(row);
@@ -623,7 +724,7 @@ async function lote(fileList){
   }
   var th='<tr><th>Documento</th><th>Título</th><th>Autor</th><th>Págs.</th><th>Titulares</th><th>Imágenes</th><th>Portada</th><th>Índice a mano</th>'+(L.length?'<th>Apartados que faltan</th><th>Apartados vacíos</th>':'')+'<th>Avisos</th></tr>';
   var tr=rep.map(function(r){if(r.err)return '<tr><td>'+esc(r.f)+'</td><td colspan="'+(L.length?10:8)+'" class="e">No se ha podido maquetar: '+esc(r.err)+'</td></tr>';
-    return '<tr><td>'+esc(r.f)+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.author)+'</td><td>'+r.pages+'</td><td>'+r.h1+'</td><td>'+r.img+'</td><td>'+(r.cover?'Sí':'No')+'</td><td>'+(r.toc?'Sí (quitado)':'No')+'</td>'+(L.length?'<td class="'+(r.miss.length?'e':'')+'">'+esc(r.miss.join(', ')||'—')+'</td><td>'+esc(r.emp.join(', ')||'—')+'</td>':'')+'<td>'+esc(r.warn||'')+'</td></tr>'}).join('');
+    return '<tr><td>'+esc(r.f)+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.author)+'</td><td>'+r.pages+'</td><td>'+r.h1+'</td><td>'+r.img+'</td><td>'+r.cover+'</td><td>'+(r.toc?'Sí (quitado)':'No')+'</td>'+(L.length?'<td class="'+(r.miss.length?'e':'')+'">'+esc(r.miss.join(', ')||'—')+'</td><td>'+esc(r.emp.join(', ')||'—')+'</td>':'')+'<td>'+esc(r.warn||'')+'</td></tr>'}).join('');
   var html='<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe de maquetación</title><style>body{font:14px system-ui,Segoe UI,Arial,sans-serif;margin:24px;color:#1d2330}h1{font-size:20px;color:#2456c7}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d5d9e0;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2fb}.e{color:#8c1d18;font-weight:600}p{color:#616b7c}</style></head><body><h1>Informe de maquetación</h1><p>'+new Date().toLocaleString('es-ES')+' · '+files.length+' documentos · Diseño: '+esc(PRESET||'personalizado')+(L.length?' · Apartados comprobados: '+esc(L.join(', ')):'')+'</p><table>'+th+tr+'</table><p>Generado con el Maquetador de documentos v2.</p></body></html>';
   out.push(['Informe_maquetacion.html',html]);
   dl(zip(out),'Maquetados.zip');

@@ -1,12 +1,13 @@
 /* Maquetador de documentos · Análisis
    Convierte lo leído en un modelo editable:
    {cover:{title,sub,data[],img}, blocks:[ {k:'p',role,t} | {k:'fig',layout,cols,items[]} | {k:'table',rows} ], ...}
-   role: h1 (Titular), h2 (Subtítulo), text, list, olist, del (eliminado) */
+   role: h1 (Titular), h2 (Subtítulo), text, list, olist, web (enlace), del (eliminado) */
 'use strict';
 var Analizar=(function(){
 
 function wmode(vals){var c={},best=null;vals.forEach(function(v){var k=Math.round(v[0]*2)/2;c[k]=(c[k]||0)+v[1];if(best===null||c[k]>c[best])best=k});return best}
 function pct(a,p){if(!a.length)return 0;a=a.slice().sort(function(x,y){return x-y});return a[Math.min(a.length-1,Math.floor(a.length*p))]}
+var URLRX=/^(https?:\/\/|www\.)\S+$/i;
 var BUL=/^\s*[-–—•·▪●○◦*►✓]\s*(?=\S)/,NUM=/^\s*\(?\d{1,2}[.)º]\s+\S/,HNUM=/^\s*(\d{1,2}(?:\.\d{1,2})*)\s*[.)º]?\s*[-–:]?\s*(?=[^\d\s.,])/;
 var ACR=['CNC','MDF','DM','PVC','ABS','HPL','LED','IVA','ISO','CAD','CAM','ENG','UE','PDF','EEUU','DIN','UNE','EPI','EPIS','ESO','FP','CFGS','CFGM','IA','3D','2D'];
 function fixCaps(t){
@@ -202,16 +203,22 @@ function analizar(R,opt){
     var t=e.text.trim(),len=t.length,r=e.size/body;
     var endsDot=/[^.]\.$/.test(t)&&!/^\d+\.?$/.test(t);
     var role='text';
-    if(e.hint==='h1'||e.hint==='h2')role=e.hint;
+    /* párrafo que es un enlace (casi todo su texto enlazado, o una dirección web) */
+    var linked=e.runs?e.runs.reduce(function(n,x){return n+(x.href?x.s.length:0)},0):0;
+    if(URLRX.test(t)&&!e.runs){e.runs=[{s:t,b:false,i:false,href:/^www\./i.test(t)?'http://'+t:t}];linked=t.length}
+    if(e.hint!=='h1'&&e.hint!=='h2'&&linked>=len*.8)role='web';
+    else if(e.hint==='h1'||e.hint==='h2')role=e.hint;
     else if(BUL.test(t)&&r<1.25)role='list';
     else if(!endsDot&&e.nl<=2&&len<=110&&r>=1.3)role='h1';
     else if(!endsDot&&e.nl<=2&&len<=80&&e.bold&&r>=.95&&!NUM.test(t))role='h2';
     else if(!endsDot&&e.nl<=1&&len<=80&&r>=1.12)role='h2';
     else if(e.hint==='list')role='list';
+    else if(NUM.test(t)&&e.bold&&r>=1.15&&e.nl<=3)role='h1';
     else if(NUM.test(t)||e.hint==='olist')role='olist';
     e.role=role;
     if(role==='list'){var nt=t.replace(BUL,'');if(e.runs)e.runs=cutRuns(e.runs,e.text.length-nt.length);e.text=nt}
-    if(role==='h1'||role==='h2')e.runs=null;
+    /* en los títulos se guarda el texto y el formato originales por si se cambian a otro estilo */
+    if((role==='h1'||role==='h2')&&hasFmt(e.runs)){e.orig={t:e.text,runs:e.runs};e.runs=null}
     if(e.runs&&e.bold)e.runs=e.runs.map(function(x){return Object.assign({},x,{b:false})});
     if(e.runs&&!hasFmt(e.runs))e.runs=null;
   });
@@ -273,14 +280,14 @@ function analizar(R,opt){
         n1.cap=e2.text;stream[k+1]=n1;continue}
     }
     flushRun();
-    if(e2.k==='P'){var bl={k:'p',role:e2.role,t:e2.text,sz:Math.round(e2.size*2)/2,bold:!!e2.bold};if(hasFmt(e2.runs))bl.runs=e2.runs;blocks.push(bl)}
+    if(e2.k==='P'){var bl={k:'p',role:e2.role,t:e2.text,sz:Math.round(e2.size*2)/2,bold:!!e2.bold};if(hasFmt(e2.runs))bl.runs=e2.runs;if(e2.orig){bl.orig=e2.orig;bl.orig.th=bl.t}blocks.push(bl)}
     else if(e2.k==='T')blocks.push({k:'table',rows:e2.rows.map(function(r){return r.map(function(c){return c.text})})});
   }
   flushRun();
   /* si la imagen trae su rótulo dibujado y ya tiene pie, se usa la versión recortada para no repetirlo */
   function img(e){var t=e.trim&&(e.cap||'').trim()?e.trim:null;return {src:t?t.src:e.src,pw:t?t.pw:e.pw,ph:t?t.ph:e.ph,wmm:e.wmm,cap:(e.cap||'').trim(),side:(e.side||'').trim(),trimmed:!!t}}
   var stats={pages:npages||(stream.length?stream[stream.length-1].pg:0),h1:0,h2:0,p:0,img:0,figs:0,tables:0};
-  blocks.forEach(function(b){if(b.k==='p'){if(b.role==='h1')stats.h1++;else if(b.role==='h2')stats.h2++;else stats.p++}else if(b.k==='fig'){stats.figs++;stats.img+=b.items.length}else stats.tables++});
+  blocks.forEach(function(b){if(b.k==='p'){if(b.role==='h1')stats.h1++;else if(b.role==='h2')stats.h2++;else if(b.role==='web')stats.web=(stats.web||0)+1;else stats.p++}else if(b.k==='fig'){stats.figs++;stats.img+=b.items.length}else stats.tables++});
   if(cover&&cover.img)stats.img++;
   if(!stats.h1&&!stats.h2)warn.push('No se han encontrado títulos claros. Márcalos a mano en la revisión.');
   var cov=cover?{title:cover.title,sub:cover.sub,data:cover.data,img:cover.img?img(cover.img):null}:null;
