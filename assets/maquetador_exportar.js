@@ -44,7 +44,8 @@ function plan(model,cfg){
   }
   var start=P.length,needBr=cv||cfg.toc.on,pend=false;
   /* tras un salto, lo siguiente empieza en página nueva */
-  function add(x){if(pend){pend=false;if(x.s==='ext')P.push({s:'Texto',t:'',br:1});else x.br=1}P.push(x)}
+  function isPlano(x){return x.s==='ext'&&x.e.k==='fig'&&x.e.layout==='plano'}
+  function add(x){if(pend){pend=false;if(isPlano(x));else if(x.s==='ext')P.push({s:'Texto',t:'',br:1});else x.br=1}P.push(x)}
   model.blocks.forEach(function(b){
     var n0=P.length;blockPlan(b);
     /* comentario de corrección: ancla diminuta justo después del bloque */
@@ -64,7 +65,7 @@ function plan(model,cfg){
     }else if(b.k==='fig'){var items=b.items.filter(function(i){return !i.del});if(items.length)add({s:'ext',e:{k:'fig',layout:b.layout,cols:b.cols,items:items}})}
     else if(b.k==='table'&&!b.del)add({s:'ext',e:{k:'table',rows:b.rows,head:b.head!==false,cap:(b.cap||'').trim(),total:b.tpl==='presupuesto'}});
   }
-  if(needBr&&P.length>start){if(P[start].s==='ext')P.splice(start,0,{s:'Texto',t:'',br:1});else P[start].br=1}
+  if(needBr&&P.length>start&&!isPlano(P[start])){if(P[start].s==='ext')P.splice(start,0,{s:'Texto',t:'',br:1});else P[start].br=1}
   P.push({s:'Texto',t:''});
   annotate(cfg,P);
   P.forEach(function(x){if(x.lv)x.pg=''});
@@ -144,6 +145,13 @@ function word(cfg,o){return function(b,X){
     e.entries.forEach(function(t,i){o+=wPara('IndiceFiguras',(i===0?'<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve">'+esc(instr)+'</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>':'')+wText(t)+'<w:r><w:tab/></w:r>')});
     return o+wPara('IndiceFiguras','<w:r><w:fldChar w:fldCharType="end"/></w:r>');
   }
+  if(e.k==='fig'&&e.layout==='plano'){
+    /* cada plano en una página horizontal: sección apaisada entre dos secciones verticales */
+    var d=pageDim(cfg),Pg=cfg.page,LW=d[1]-Pg.left-Pg.right,LH=d[0]-Pg.top-Pg.bottom-14,o=X.sect(false,X.sections===0);X.sections++;
+    e.items.forEach(function(i,k){var z=fit(i,LW,LH);o+=wPara('Imagen',wImg(X,i,z[0],z[1]),(k?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="0" w:after="60"/>')+wCap(cfg,i.cap)});
+    o+=X.sect(true,false);X.sections++;
+    return o;
+  }
   if(e.k==='fig'){
     var it=e.items,x='';
     if(e.layout==='side'){
@@ -200,6 +208,7 @@ function odt(cfg){var done=false;return function(b,X){
     X.auto('<style:style style:name="MqNum" style:family="paragraph" style:parent-style-name="Texto"><style:paragraph-properties fo:margin-left="7mm" fo:text-indent="-7mm" fo:text-align="start"/></style:style>');
     X.auto('<style:style style:name="MqB" style:family="text"><style:text-properties fo:font-weight="bold" style:font-weight-asian="bold" style:font-weight-complex="bold"/></style:style><style:style style:name="MqI" style:family="text"><style:text-properties fo:font-style="italic" style:font-style-asian="italic" style:font-style-complex="italic"/></style:style><style:style style:name="MqBI" style:family="text"><style:text-properties fo:font-weight="bold" fo:font-style="italic"/></style:style>');
     X.auto('<style:style style:name="MqRow" style:family="table-row"><style:table-row-properties fo:keep-together="always"/></style:style>');
+    X.auto('<style:style style:name="MqLand" style:family="paragraph" style:parent-style-name="Imagen" style:master-page-name="Apaisada"><style:paragraph-properties fo:margin-top="0mm"/></style:style><style:style style:name="MqLandB" style:family="paragraph" style:parent-style-name="Imagen"><style:paragraph-properties fo:break-before="page" fo:margin-top="0mm"/></style:style><style:style style:name="MqPort" style:family="paragraph" style:parent-style-name="Texto" style:master-page-name="Vertical"><style:paragraph-properties fo:margin-top="0mm" fo:margin-bottom="0mm" fo:line-height="0.4mm"/><style:text-properties fo:font-size="1pt"/></style:style>');
     X.auto('<style:style style:name="MqNote" style:family="paragraph" style:parent-style-name="Texto"><style:paragraph-properties fo:margin-top="0mm" fo:margin-bottom="0mm" fo:line-height="0.4mm" fo:keep-with-next="always"/><style:text-properties fo:font-size="1pt"/></style:style>');
     X.auto('<style:style style:name="MqTCap" style:family="paragraph" style:parent-style-name="PieImagen"><style:paragraph-properties fo:margin-top="2.5mm" fo:margin-bottom="1mm" fo:keep-with-next="always"/></style:style>');
     X.auto('<style:style style:name="MqLofT1" style:family="paragraph" style:parent-style-name="TituloIndice"><style:paragraph-properties fo:break-before="page"/></style:style><style:style style:name="MqLofT2" style:family="paragraph" style:parent-style-name="TituloIndice"><style:paragraph-properties fo:break-before="auto" fo:margin-top="8mm"/></style:style>');
@@ -229,6 +238,11 @@ function odt(cfg){var done=false;return function(b,X){
     var isT=e.seq==='Tabla',tag=isT?'table-index':'illustration-index',nm=isT?'IndiceTablas':'IndiceFiguras';
     var body=e.entries.map(function(t){return '<text:p text:style-name="IndiceFiguras">'+esc(t)+'<text:tab/></text:p>'}).join('');
     return '<text:'+tag+' text:protected="false" text:name="'+nm+'"><text:'+tag+'-source text:caption-sequence-name="'+esc(e.seq)+'" text:caption-sequence-format="text"><text:index-title-template text:style-name="TituloIndice">'+esc(e.title)+'</text:index-title-template><text:'+tag+'-entry-template text:style-name="IndiceFiguras"><text:index-entry-text/><text:index-entry-tab-stop style:type="right" style:leader-char="."/><text:index-entry-page-number/></text:'+tag+'-entry-template></text:'+tag+'-source><text:index-body><text:index-title text:name="'+nm+'T"><text:p text:style-name="'+(e.pb?'MqLofT1':'MqLofT2')+'">'+esc(e.title)+'</text:p></text:index-title>'+body+'</text:index-body></text:'+tag+'>';
+  }
+  if(e.k==='fig'&&e.layout==='plano'){
+    var d2=pageDim(cfg),Pg2=cfg.page,LW2=d2[1]-Pg2.left-Pg2.right,LH2=d2[0]-Pg2.top-Pg2.bottom-14,o2='';
+    e.items.forEach(function(i,k){var z=fit(i,LW2,LH2);o2+='<text:p text:style-name="'+(k?'MqLandB':'MqLand')+'">'+oImg(X,i,z[0],z[1])+'</text:p>'+oCapP(cfg,i.cap)});
+    return o2+'<text:p text:style-name="MqPort"/>';
   }
   if(e.k==='fig'){
     var it=e.items,x='';
@@ -261,7 +275,7 @@ function prepare(model,cfgIn,maxH){
   var useT=model.blocks.some(function(b){return b.k==='table'&&!b.del&&(b.cap||'').trim()});
   var useL=!!cfg.lof,W0=textW(cfg);
   var useWeb=model.blocks.some(function(b){return b.k==='p'&&b.role==='web'});
-  cfg.__ext={wEnd:wComments,seqs:useT&&cfg.img.num?['Tabla']:[],plan:plan(model,cfg),word:word(cfg),odt:odt(cfg),
+  cfg.__ext={oLand:model.blocks.some(function(b){return b.k==='fig'&&b.layout==='plano'&&b.items.some(function(i){return !i.del})}),wEnd:wComments,seqs:useT&&cfg.img.num?['Tabla']:[],plan:plan(model,cfg),word:word(cfg),odt:odt(cfg),
     wStyles:useWeb?'<w:style w:type="paragraph" w:customStyle="1" w:styleId="Web"><w:name w:val="Web"/><w:basedOn w:val="Texto"/><w:next w:val="Web"/><w:uiPriority w:val="10"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="'+Math.round(Math.max(3,cfg.t.after*.6)*20)+'"/><w:ind w:firstLine="0"/><w:jc w:val="left"/></w:pPr></w:style>':'',
     oStyles:useWeb?'<style:style style:name="Web" style:family="paragraph" style:parent-style-name="Texto" style:next-style-name="Web" style:class="text"><style:paragraph-properties fo:margin-top="0mm" fo:margin-bottom="'+Math.max(3,cfg.t.after*.6)+'pt" fo:text-indent="0mm" fo:text-align="start"/><style:text-properties fo:hyphenate="false"/></style:style>':''};
   if(useL){

@@ -606,7 +606,8 @@ function buildOtt(cfg,bg){
   if(cfg.__ext&&cfg.__ext.oLand){ /* página apaisada para planos (mismo pie y cabecera, sin primera página distinta) */
     var pl=auto.slice(0,auto.indexOf('</style:page-layout>')+20).replace('style:name="pm1"','style:name="pmL"').replace(/fo:page-width="([^"]+)"([^>]*?)fo:page-height="([^"]+)"/,'fo:page-width="$3"$2fo:page-height="$1"').replace('style:print-orientation="portrait"','style:print-orientation="landscape"');
     auto+=pl;
-    mp+=mp.replace('style:name="Standard" style:page-layout-name="pm1"','style:name="Apaisada" style:page-layout-name="pmL"').replace(/<style:(header|footer)-first>[\s\S]*?<\/style:\1-first>/g,'');
+    var noFirst=mp.replace(/<style:(header|footer)-first>[\s\S]*?<\/style:\1-first>/g,'');
+    mp+=noFirst.replace('style:name="Standard" style:page-layout-name="pm1"','style:name="Apaisada" style:page-layout-name="pmL"')+noFirst.replace('style:name="Standard"','style:name="Vertical"');
   }
   var drawDef=bg?'<draw:fill-image draw:name="FondoPagina" xlink:href="Pictures/fondo.jpg" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>':'';
   var styles=XH+'<office:document-styles '+ONS+' office:version="1.3"><office:font-face-decls>'+ff+'</office:font-face-decls><office:styles>'+drawDef+st+(cfg.__ext&&cfg.__ext.oStyles||'')+'</office:styles><office:automatic-styles>'+auto+'</office:automatic-styles><office:master-styles>'+mp+'</office:master-styles></office:document-styles>';
