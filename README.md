@@ -16,10 +16,10 @@ Incluye estilos enlazados (Texto → Titular → Subtítulo), estilos opcionales
 
 Autor: Eloi A.A.
 
-## Maquetador de documentos v1
+## Maquetador de documentos v2
 
 ![El Maquetador revisando un trabajo](img/maquetador.png)
 
-Abre un trabajo sin estilos (PDF con texto, `.docx` u `.odt`) y lo convierte en un documento maquetado para Word o LibreOffice: detecta portada, títulos, listas, pies de foto e índice escrito a mano, agrupa las fotos sueltas y añade portada, índice automático, cabecera y pie con numeración. Antes de descargar se revisa y corrige todo en pantalla. Funciona sin internet; el documento no sale del ordenador.
+Abre un trabajo sin estilos (PDF con texto, `.docx` u `.odt`) y lo convierte en un documento maquetado para Word o LibreOffice: detecta portada, títulos, listas, pies de foto e índice escrito a mano, agrupa las fotos sueltas y añade portada, índice automático, cabecera y pie con numeración. Conserva negritas, cursivas y enlaces. Antes de descargar se revisa y corrige todo en pantalla (con «aplicar a los parecidos», deshacer y vista por páginas), y la revisión se puede guardar para seguir otro día. Comprueba los apartados obligatorios de un guion y maqueta varios trabajos a la vez con un informe. Funciona sin internet; el documento no sale del ordenador.
 
 Usa el motor de estilos del Generador (`assets/motor_plantillas.js`, que se regenera con `python3 assets/construir_motor.py`) y lee los PDF con [pdf.js](https://mozilla.github.io/pdf.js/) (licencia Apache 2.0, en `assets/pdfjs-LICENSE.txt`).
