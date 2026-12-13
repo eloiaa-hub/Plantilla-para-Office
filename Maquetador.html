@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maquetador de documentos v4</title>
+<title>Maquetador de documentos v5</title>
 <style>
 :root{--bg:#eef0f3;--panel:#fff;--line:#d5d9e0;--tx:#1d2330;--mut:#616b7c;--ac:#2456c7;--ac-tx:#fff;--soft:#f4f6f9;--stage:#c9ced6;--warn-bg:#fff3d6;--warn-tx:#6d4c00;--ok-bg:#e0f3e6;--ok-tx:#17592d;--err-bg:#fde4e2;--err-tx:#8c1d18;color-scheme:light}
 :root[data-theme=dark]{--bg:#14171d;--panel:#1e222b;--line:#353b47;--tx:#e8ebf0;--mut:#a0a9b8;--ac:#6d97f2;--ac-tx:#0c1220;--soft:#272c36;--stage:#0d0f13;--warn-bg:#3f3213;--warn-tx:#f6d98c;--ok-bg:#183524;--ok-tx:#a3e0b8;--err-bg:#46201e;--err-tx:#f7b9b4;color-scheme:dark}
@@ -198,12 +198,13 @@ table.dat td{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
 </head>
 <body>
 <header class="top">
-  <h1>Maquetador de documentos v4<small>Por Eloi A.A.</small></h1>
+  <h1>Maquetador de documentos v5<small>Por Eloi A.A.</small></h1>
   <span class="sp"></span>
   <label class="btn" title="Abre un PDF, DOCX, ODT o una revisión guardada (.json)">Abrir documento<input id="fIn" type="file" accept=".pdf,.docx,.odt,.doc,.json" hidden></label>
   <button id="bSaveRev" disabled title="Guarda la revisión para seguir otro día">Guardar revisión</button>
   <a class="btn" href="Manual_Maquetador.html" target="_blank" rel="noopener">Ayuda</a>
   <button id="bTheme" title="Cambiar entre tema claro y oscuro">Tema</button>
+  <button id="bPdf" disabled title="Imprime el trabajo o lo guarda como PDF (Ctrl+P)">PDF / Imprimir</button>
   <button class="main" id="bDocx" disabled>Descargar Word (.docx)</button>
   <button class="main" id="bOdt" disabled>Descargar LibreOffice (.odt)</button>
 </header>
@@ -530,7 +531,7 @@ function afterLoad(){
   $('docStats').innerHTML='<div class="stats"><span>Páginas: <b>'+(S.pages||'–')+'</b></span><span>Titulares: <b>'+S.h1+'</b></span><span>Subtítulos: <b>'+S.h2+'</b></span><span>Párrafos: <b>'+S.p+'</b></span><span>Imágenes: <b>'+S.img+'</b></span><span>Grupos de imágenes: <b>'+S.figs+'</b></span>'+(S.web?'<span>Enlaces web: <b>'+S.web+'</b></span>':'')+'</div>'+
     (c?'<div class="msg ok">'+(c.made?'El trabajo no tenía portada: se ha creado una. Revisa sus datos.':'Portada detectada.')+'</div>':'')+(MODEL.oldToc?'<div class="msg ok">Se ha quitado el índice escrito a mano (página '+MODEL.oldToc.pg+'). Se generará uno automático.</div>':'');
   $('docWarn').innerHTML=warnHtml();
-  $('bDocx').disabled=$('bOdt').disabled=$('bSaveRev').disabled=false;$('bRe').disabled=!RAW;
+  $('bDocx').disabled=$('bOdt').disabled=$('bSaveRev').disabled=$('bPdf').disabled=false;$('bRe').disabled=!RAW;
   $('busy').classList.add('hidden');$('doc').classList.remove('hidden');
   syncPanel();render();
 }
@@ -544,7 +545,7 @@ document.addEventListener('drop',function(e){var fs=e.dataTransfer.files;if(fs.l
 /* ---------- guardar y abrir la revisión ---------- */
 $('bSaveRev').onclick=function(){
   if(!MODEL)return;
-  var o={app:'maquetador',v:4,file:FILE,model:MODEL,cfg:CFG,maxh:MAXH,preset:PRESET};
+  var o={app:'maquetador',v:5,file:FILE,model:MODEL,cfg:CFG,maxh:MAXH,preset:PRESET};
   dl(new Blob([JSON.stringify(o)],{type:'application/json'}),(FILE||'Documento')+'.revision.json');
   note('ok','Revisión guardada. Para seguir, ábrela con «Abrir documento».');
 };
@@ -1194,7 +1195,7 @@ function renderPages(){
     return o;
   }
   function page(pn,inner,isFirst,extra,land){var sw=P.mirror&&pn%2===0,L=sw?P.right:P.left,Rm=sw?P.left:P.right;
-    return '<div class="pgwrap"><b>Página '+pn+(land?' · horizontal':'')+'</b><div class="pg" style="width:'+(land?ph:pw)+'px;height:'+(land?pw:ph)+'px">'+(extra||'')+hf(pn,isFirst,L,Rm)+'<div class="pb" style="left:'+px(L)+'px;top:'+px(P.top)+'px;width:'+(land?px(LWm):BW)+'px;height:'+(land?px(LHm):BH)+'px">'+inner+'</div></div></div>'}
+    return '<div class="pgwrap'+(land?' land':'')+'"><b>Página '+pn+(land?' · horizontal':'')+'</b><div class="pg" style="width:'+(land?ph:pw)+'px;height:'+(land?pw:ph)+'px">'+(extra||'')+hf(pn,isFirst,L,Rm)+'<div class="pb" style="left:'+px(L)+'px;top:'+px(P.top)+'px;width:'+(land?px(LWm):BW)+'px;height:'+(land?px(LHm):BH)+'px">'+inner+'</div></div></div>'}
   var pn=1;
   if(cov){var c=MODEL.cover,V=CFG.cover,ci='';
     if(c.img&&!c.img.del){var z=Exportar.fit(c.img,W,125);ci='<div style="text-align:center;margin:'+pt(14)+'px 0 '+pt(20)+'px"><img src="'+c.img.src+'" style="width:'+px(z[0])+'px;height:'+px(z[1])+'px"></div>'}
@@ -1213,6 +1214,35 @@ function renderPages(){
 function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
 function safe(s){return (s||'Documento').replace(/[\\/:*?"<>|]/g,'_')}
 function outName(ext){return safe(FILE)+'_maquetado.'+ext}
+/* ---------- PDF / imprimir: la vista por páginas a tamaño real ---------- */
+async function printPDF(){
+  if(!MODEL)return;
+  var back=VIEW;if(VIEW!=='pag'){VIEW='pag';render()}
+  var d=pageDim(CFG),css=Array.from(document.querySelectorAll('style')).map(function(x){return x.textContent}).join('\n'),html=$('doc').innerHTML;
+  if(back!=='pag'){VIEW=back;render()}
+  var old=document.getElementById('mqPrint');if(old)old.remove();
+  var f=document.createElement('iframe');f.id='mqPrint';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';document.body.appendChild(f);
+  var W=d[0],H=d[1],D=f.contentDocument;
+  D.open();D.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'+esc(safe(FILE)+'_maquetado')+'</title><style>'+css+'\n'+
+    '@page{size:'+W+'mm '+H+'mm;margin:0}@page land{size:'+H+'mm '+W+'mm;margin:0}'+
+    'html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;display:block!important;overflow:visible!important}'+
+    '#doc{margin:0!important;padding:0!important;max-width:none!important;width:auto!important}.pages{display:block!important;gap:0!important;padding:0!important;margin:0!important}'+
+    '.pgwrap{display:block!important;margin:0!important;padding:0!important;width:'+W+'mm;height:'+H+'mm;overflow:hidden;break-after:page;page-break-after:always}'+
+    '.pgwrap.land{page:land;width:'+H+'mm;height:'+W+'mm}.pgwrap:last-child{break-after:auto;page-break-after:auto}.pgwrap>b,.pg .num{display:none!important}'+
+    '.pg{box-shadow:none!important;margin:0!important;transform-origin:0 0}'+
+    '*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}</style></head><body><div id="doc">'+html+'</div></body></html>');
+  D.close();
+  /* cada hoja se escala para medir exactamente lo que el papel */
+  var mmPx=96/25.4;
+  D.querySelectorAll('.pgwrap').forEach(function(w){var pg=w.querySelector('.pg');if(!pg)return;var land=w.classList.contains('land'),tw=(land?H:W)*mmPx,cw=parseFloat(pg.style.width)||pg.offsetWidth;pg.style.zoom=(tw/cw).toFixed(5)});
+  try{await Promise.all(Array.from(D.images).map(function(i){return i.decode?i.decode().catch(function(){}):0}))}catch(x){}
+  await new Promise(function(r){setTimeout(r,150)});
+  f.contentWindow.addEventListener('afterprint',function(){setTimeout(function(){f.remove()},500)});
+  f.contentWindow.focus();f.contentWindow.print();
+  note('ok','Se ha abierto la ventana de imprimir. Para obtener el PDF, elige «Guardar como PDF» como impresora. Los márgenes deben quedar en «Ninguno» o «Predeterminados» y la escala al 100 %.');
+}
+$('bPdf').onclick=printPDF;
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='p'||e.key==='P')&&MODEL){e.preventDefault();printPDF()}});
 async function exportar(kind){
   if(!MODEL)return;
   try{var bg=await bakeBg(CFG),X=await expModel(MODEL,CFG);dl(kind==='docx'?Exportar.docx(X.m,CFG,MAXH,bg):Exportar.odt(X.m,CFG,MAXH,bg),outName(kind));
